@@ -53,11 +53,11 @@ def _check_repeats(sections: list[SectionContent]) -> Iterator[str]:
         if counts[name] > 1:
             yield f"{name!r} is on the page {counts[name]} times; keep it in one place"
 
-    page = "\n".join(text for section in sections for text in section.texts())
-    contacts = [c for s in sections for c in (s.address, s.phone, s.email) if c.strip()]
-    for contact in dict.fromkeys(contacts):
-        if page.count(contact) > 1:
-            yield f"{contact!r} is on the page more than once; keep it only in its own field"
+    for section in sections:
+        written = "\n".join(section.texts())
+        for contact in filter(None, (section.address, section.phone, section.email)):
+            if written.count(contact) > 1:
+                yield f"section {section.id!r} repeats {contact!r}; keep it only in its own field"
 
 
 def _check_contact(sections: list[SectionContent], request: str) -> Iterator[str]:

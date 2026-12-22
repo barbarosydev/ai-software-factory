@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -154,6 +154,8 @@ class Row(BaseModel):
 
 class SectionContent(BaseModel):
     """The texts below the heading of a section. The page shows them in this order."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
 
     id: str = Field(description="The id of the section in the specification")
     paragraphs: list[str] = Field(max_length=5)

@@ -45,8 +45,15 @@ def test_everything_is_said_once(spec: WebsiteSpecification, content: SiteConten
     hours.paragraphs = ["Visit us at Weserstraße 5."]
     assert check_content(content, spec, REQUEST) == [
         "'Cake' is on the page 3 times; keep it in one place",
-        "'Weserstraße 5' is on the page more than once; keep it only in its own field",
+        "section 'hours' repeats 'Weserstraße 5'; keep it only in its own field",
     ]
+
+
+def test_blank_field_counts_as_empty(spec: WebsiteSpecification, content: SiteContent) -> None:
+    blank = content.model_dump()
+    blank["sections"][0]["email"] = " "
+    page = render_site(spec, SiteContent.model_validate(blank))["index.html"]
+    assert "mailto:" not in page
 
 
 def test_contact_data_must_come_from_the_customer(
