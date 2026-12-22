@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel
 from pydantic_ai.durable_exec.temporal import PydanticAIPlugin
-from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from temporalio.client import WorkflowHistory
@@ -26,7 +26,7 @@ from factory.contracts import (
     WebsiteSpecification,
 )
 from factory.settings import Settings
-from factory.worker import TASK_QUEUE, create_worker
+from factory.worker import TASK_QUEUE, WORKFLOW_RUNNER, create_worker
 from factory.workflows.build_site import BuildSite
 
 ISSUE = CustomerIssueInput(issue_number=0, issue_title="Café", issue_body="A page for my café")
@@ -42,10 +42,9 @@ class Script:
         self.requests: list[tuple[str, list[ModelMessage]]] = []
 
     def model(self, route: str) -> Model:
-        def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        def answer(messages: list[ModelMessage], _: AgentInfo) -> ModelResponse:
             self.requests.append((route, messages))
-            output = self.answers[route].pop(0)
-            return ModelResponse([ToolCallPart(info.output_tools[0].name, output.model_dump())])
+            return ModelResponse([TextPart(self.answers[route].pop(0).model_dump_json())])
 
         return FunctionModel(answer, model_name=route)
 
@@ -92,13 +91,19 @@ def test_every_kind_of_finding_reaches_the_developer(
     unsound = bundle.model_copy(
         update={"index_html": bundle.index_html.replace("Neukölln", "Berlin")}
     )
+    unchanged = SiteBundle(index_html="", styles_css="", script_js="", summary="")
     script = Script(
         checks=[CheckReport(findings=["gate-07: too wide"]), PASSED, PASSED],
         pm_agent=[PMDecisionOutput(status="ready", spec=spec)],
-        dev_agent=[unsound, bundle, SiteBundle(script_js="// menu"), SiteBundle(summary="ok")],
+        dev_agent=[
+            unsound,
+            bundle,
+            unchanged.model_copy(update={"script_js": "// menu"}),
+            unchanged,
+        ],
         review_agent=[
             Review(approved=False, summary="Almost", findings=["The hours are missing"]),
-            Review(approved=True, summary="A calm page"),
+            Review(approved=True, summary="A calm page", findings=[]),
         ],
     )
     result, history = run(script)
@@ -110,7 +115,7 @@ def test_every_kind_of_finding_reaches_the_developer(
     assert (site_dir / "script.js").read_text(encoding="utf-8") == "// menu"
 
     _, structure, browser, review = script.prompts("dev-agent")
-    assert "missing required_keyword 'Neukölln'" in structure
+    assert "does not mention 'Neukölln'" in structure
     assert "gate-07: too wide" in browser
     assert "The hours are missing" in review
 
@@ -121,7 +126,9 @@ def test_every_kind_of_finding_reaches_the_developer(
     assert settings.dev_agent_key.get_secret_value() not in stored
 
     asyncio.run(
-        Replayer(workflows=[BuildSite], plugins=[PydanticAIPlugin()]).replay_workflow(history)
+        Replayer(
+            workflows=[BuildSite], plugins=[PydanticAIPlugin()], workflow_runner=WORKFLOW_RUNNER
+        ).replay_workflow(history)
     )
 
 

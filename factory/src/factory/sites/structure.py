@@ -1,287 +1,153 @@
-"""Fast static checks on a generated site, run before the browser gates."""
+"""Fast checks on the text of a generated site, run before a browser is started.
+
+They read strings only, so an agent's output validator can call them inside a workflow.
+Every check yields what is wrong, in words the developer agent can act on.
+"""
 
 import re
-from collections.abc import Mapping
-from html.parser import HTMLParser
+from collections import Counter
+from collections.abc import Iterator, Mapping
 
-from factory.contracts import WebsiteSpecification
+from bs4 import BeautifulSoup, Doctype, Tag
+
+from factory.contracts import SectionSpec, WebsiteSpecification
 from factory.sites.sandbox import sanitize_rel_path
 
-EXTERNAL_CSS_URL_RE = re.compile(
-    r"""(?i)(?:url\(\s*['"]?|@import\s+['"]?)(https?://[^'"\)\s;]+|//[^'"\)\s;]+)"""
+MIN_CSS_LENGTH = 200
+MIN_LEAK_LENGTH = 25
+ASSET_SELECTOR = (
+    "link[href], script[src], img[src], iframe[src], source[src], video[src], audio[src]"
 )
-PLACEHOLDER_TEXT_RE = re.compile(
-    r"(?i)(?:map location placeholder|lorem ipsum|dolor sit amet|placeholder (?:text|image|map|content))|\b(?:TODO|TBD|FIXME)\b"
+
+EXTERNAL_CSS_URL = re.compile(r"""(?:url\(\s*['"]?|@import\s+['"]?)(?:https?:)?//""", re.I)
+PLACEHOLDER_TEXT = re.compile(
+    r"(?i:map location placeholder|lorem ipsum|dolor sit amet|placeholder (?:text|image|map|content))"
+    r"|\b(?:TODO|TBD|FIXME)\b"
 )
-LEAKED_CSS_COMMENT_RE = re.compile(r"(?i)existing\s+styles\.css\s+content\s+is\s+preserved")
-OVERFLOW_X_HIDDEN_ROOT_RE = re.compile(
-    r"(?is)(?:^|[},;\s])(?:html|body)(?:\s*,\s*(?:html|body))*\s*\{[^}]*overflow-x\s*:\s*hidden"
+CSS_STUB = re.compile(r"existing\s+styles\.css\s+content\s+is\s+preserved", re.I)
+STICKY = re.compile(r"position\s*:\s*sticky", re.I)
+ROOT_OVERFLOW_HIDDEN = re.compile(
+    r"(?:^|[},;\s])(?:html|body)(?:\s*,\s*(?:html|body))*\s*\{[^}]*overflow-x\s*:\s*hidden", re.I
 )
-STICKY_POSITION_RE = re.compile(r"(?i)position\s*:\s*sticky")
-
-
-class _DOMInspector(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.has_doctype = False
-        self.has_charset = False
-        self.has_viewport = False
-        self.has_header_or_nav = False
-        self.has_main = False
-        self.has_footer = False
-        self.title = ""
-        self.footer_text_parts: list[str] = []
-        self.body_text_parts: list[str] = []
-        self.ids: set[str] = set()
-        self.duplicate_ids: list[str] = []
-        self.h1_count = 0
-        self.buttons_missing_type = 0
-        self.id_text: dict[str, list[str]] = {}
-        self.anchors: list[str] = []
-        self.asset_refs: list[tuple[str, str]] = []
-        self.section_headings: list[str] = []
-        self._stack: list[tuple[str, str]] = []
-        self._in_title = False
-        self._in_heading = False
-        self._in_script_or_style = False
-        self._cur_heading: list[str] = []
-
-    def handle_decl(self, decl: str) -> None:
-        if decl.strip().lower().startswith("doctype html"):
-            self.has_doctype = True
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        t = tag.lower()
-        attr_map = {k.lower(): (v or "") for k, v in attrs}
-        el_id = attr_map.get("id", "")
-        if el_id:
-            if el_id in self.ids:
-                self.duplicate_ids.append(el_id)
-            self.ids.add(el_id)
-            self.id_text.setdefault(el_id, [])
-        self._stack.append((t, el_id))
-
-        if t in ("header", "nav"):
-            self.has_header_or_nav = True
-        elif t == "main":
-            self.has_main = True
-        elif t == "footer":
-            self.has_footer = True
-        elif t == "title":
-            self._in_title = True
-        elif t in ("script", "style"):
-            self._in_script_or_style = True
-        elif t == "button" and not attr_map.get("type", "").strip():
-            self.buttons_missing_type += 1
-        elif t in ("h1", "h2", "h3"):
-            if t == "h1":
-                self.h1_count += 1
-            self._in_heading = True
-            self._cur_heading = []
-        elif t == "meta":
-            if attr_map.get("charset", "").strip().lower() == "utf-8" or (
-                attr_map.get("http-equiv", "").strip().lower() == "content-type"
-                and "utf-8" in attr_map.get("content", "").lower()
-            ):
-                self.has_charset = True
-            if (
-                attr_map.get("name", "").lower() == "viewport"
-                and "width=device-width" in attr_map.get("content", "").lower()
-            ):
-                self.has_viewport = True
-        elif t == "a":
-            href = attr_map.get("href", "")
-            self.anchors.append(href)
-        elif t == "link":
-            if href := attr_map.get("href", ""):
-                self.asset_refs.append(("link href", href))
-        elif t in ("script", "img", "iframe", "source", "video", "audio") and (
-            src := attr_map.get("src", "")
-        ):
-            self.asset_refs.append((f"{t} src", src))
-
-    def handle_endtag(self, tag: str) -> None:
-        t = tag.lower()
-        if t == "title":
-            self._in_title = False
-        elif t in ("script", "style"):
-            self._in_script_or_style = False
-        elif t in ("h1", "h2", "h3") and self._in_heading:
-            self._in_heading = False
-            heading = "".join(self._cur_heading).strip()
-            if heading:
-                self.section_headings.append(heading)
-        for i in range(len(self._stack) - 1, -1, -1):
-            if self._stack[i][0] == t:
-                del self._stack[i:]
-                break
-
-    def handle_data(self, data: str) -> None:
-        if self._in_title:
-            self.title += data
-        if self._in_heading:
-            self._cur_heading.append(data)
-        if not self._in_script_or_style:
-            self.body_text_parts.append(data)
-        for tag, el_id in self._stack:
-            if tag == "footer":
-                self.footer_text_parts.append(data)
-            if el_id:
-                self.id_text.setdefault(el_id, []).append(data)
 
 
 def check_site_structure(files: Mapping[str, str], spec: WebsiteSpecification) -> list[str]:
-    """Return what is wrong with the files of a site: landmarks, links, theme colors, leaked prompts.
-
-    It only looks at text, so an agent's output validator can call it inside a workflow.
-    """
-    errors: list[str] = []
-    raw_html = files.get("index.html", "")
-    if not raw_html:
+    """Return everything that is wrong with the files of a site. An empty list means sound."""
+    if "index.html" not in files:
         return ["index.html is missing"]
-    css = files.get("styles.css", "")
-    if not css:
-        errors.append("styles.css is missing")
-    else:
-        if EXTERNAL_CSS_URL_RE.search(css):
-            errors.append(
-                "styles.css contains an external http(s):// url(...); remove external URLs"
-            )
-        if LEAKED_CSS_COMMENT_RE.search(css):
-            errors.append(
-                "styles.css contains a leaked LLM preservation placeholder comment; write clean CSS"
-            )
-        if len(css.strip()) < 200 or css.count("{") < 3:
-            errors.append(
-                "styles.css is missing or too minimal (<200 bytes or <3 CSS rules); "
-                "preserve existing CSS or write full responsive rules"
-            )
-        if STICKY_POSITION_RE.search(css) and OVERFLOW_X_HIDDEN_ROOT_RE.search(css):
-            errors.append(
-                "styles.css sets overflow-x: hidden on html/body alongside position: sticky; "
-                "remove overflow-x: hidden so sticky headers work and layouts stay genuinely responsive"
-            )
-        css_lower = css.lower()
-        for label, color in (
-            ("primary_color", spec.theme.primary_color),
-            ("background_color", spec.theme.background_color),
-        ):
-            if color and color.lower() not in css_lower:
-                errors.append(
-                    f"styles.css must apply spec.theme.{label} ({color}) in CSS variables or rules"
-                )
-    if EXTERNAL_CSS_URL_RE.search(raw_html):
-        errors.append(
-            "index.html contains an external http(s):// CSS url(...); remove external URLs"
-        )
-
-    parser = _DOMInspector()
-    parser.feed(raw_html)
-
-    if not parser.has_doctype:
-        errors.append("index.html is missing <!DOCTYPE html>")
-    if not parser.has_charset:
-        errors.append('index.html is missing <meta charset="UTF-8">')
-    if not parser.has_viewport:
-        errors.append(
-            'index.html is missing <meta name="viewport" content="width=device-width, initial-scale=1.0">'
-        )
-    if not parser.has_header_or_nav:
-        errors.append("index.html must include a <header> or <nav> landmark")
-    if not parser.has_main:
-        errors.append("index.html must include a <main> landmark")
-    if not parser.has_footer:
-        errors.append("index.html must include a <footer> landmark")
-    elif spec.footer_text.strip():
-        actual_footer = " ".join(" ".join(parser.footer_text_parts).lower().split())
-        expected_footer = " ".join(spec.footer_text.lower().split())
-        if expected_footer not in actual_footer:
-            errors.append(f"<footer> must include exact spec.footer_text {spec.footer_text!r}")
-
-    if parser.h1_count != 1:
-        errors.append(f"index.html must contain exactly one <h1> (found {parser.h1_count})")
-    if parser.duplicate_ids:
-        errors.append(
-            f"index.html contains duplicate element id(s): {sorted(set(parser.duplicate_ids))}"
-        )
-    if parser.buttons_missing_type > 0:
-        errors.append('all <button> elements must include an explicit type="button" attribute')
-
-    visible_body = " ".join(" ".join(parser.body_text_parts).split())
-    if m := PLACEHOLDER_TEXT_RE.search(visible_body):
-        errors.append(
-            f"index.html contains placeholder copy ({m.group(0)!r}); replace with authentic domain content or inline SVG"
-        )
-
-    for kind, ref in parser.asset_refs:
-        lower = ref.strip().lower()
-        if lower.startswith(("http://", "https://", "//")):
-            errors.append(
-                f"{kind}={ref!r} references an external URL; use local files or inline SVG only"
-            )
-        elif not lower.startswith("data:"):
-            try:
-                known = sanitize_rel_path(ref) in files
-            except ValueError as exc:
-                errors.append(f"{kind}={ref!r} is invalid: {exc}")
-            else:
-                if not known:
-                    errors.append(f"{kind}={ref!r} points to a file that does not exist")
-
-    for href in parser.anchors:
-        trimmed = href.strip()
-        if not trimmed or trimmed == "#":
-            errors.append(
-                f"dead or empty link href={href!r}; point to a real #section-id, mailto:, or tel:"
-            )
-        elif trimmed.lower().startswith("javascript:"):
-            errors.append(f"unsafe javascript: link href={href!r} is forbidden")
-        elif trimmed.startswith("#"):
-            target = trimmed[1:]
-            if target not in parser.ids:
-                errors.append(
-                    f"broken anchor link href={href!r}: no element with id={target!r} exists"
-                )
-
-    for nav in spec.navigation:
-        if nav.href and nav.href not in parser.anchors:
-            errors.append(
-                f"navigation link {nav.label!r} ({nav.href!r}) is missing from index.html"
-            )
-
-    for sec in spec.sections:
-        if sec.id not in parser.ids:
-            errors.append(f"missing element with id={sec.id!r} for section {sec.heading!r}")
-            continue
-        sec_text = " ".join(" ".join(parser.id_text.get(sec.id, [])).lower().split())
-        for kw in sec.required_keywords:
-            if kw and kw.lower() not in sec_text:
-                errors.append(f"section #{sec.id} is missing required_keyword {kw!r}")
-        purpose_norm = " ".join(sec.purpose.lower().split())
-        if len(purpose_norm) >= 25 and purpose_norm in sec_text:
-            errors.append(
-                f"section #{sec.id} leaked spec.purpose instruction verbatim; "
-                "write authentic user-facing domain copy instead"
-            )
-
-    return errors
+    page = BeautifulSoup(files["index.html"], "html.parser")
+    return [
+        *_check_css(files.get("styles.css", ""), spec),
+        *_check_document(page),
+        *_check_assets(page, files),
+        *_check_links(page, spec),
+        *_check_footer(page, spec),
+        *(problem for section in spec.sections for problem in _check_section(page, section)),
+    ]
 
 
 def outline_page(index_html: str) -> str:
-    """Return the landmarks, ids, headings and links of a page in a few lines."""
-    parser = _DOMInspector()
-    parser.feed(index_html)
-    landmarks = [
-        name
-        for name, ok in (
-            ("header/nav", parser.has_header_or_nav),
-            ("main", parser.has_main),
-            ("footer", parser.has_footer),
-        )
-        if ok
-    ]
-    return (
-        f"title={parser.title.strip()!r}; landmarks={landmarks}; "
-        f"ids={sorted(parser.ids)}; headings={parser.section_headings}; "
-        f"anchors={parser.anchors}"
-    )
+    """Return the title, headings and links of a page, one per line."""
+    page = BeautifulSoup(index_html, "html.parser")
+    title = f"title: {_text(page.title)}" if page.title else "no title"
+    headings = [f"{tag.name}: {_text(tag)}" for tag in page.select("h1, h2, h3")]
+    links = [f"link: {_text(tag)} -> {tag['href']}" for tag in page.select("a[href]")]
+    return "\n".join([title, *headings, *links])
+
+
+def _text(tag: Tag) -> str:
+    """Return the visible text of an element with single spaces."""
+    return " ".join(tag.get_text(" ").split())
+
+
+def _contains(tag: Tag, phrase: str) -> bool:
+    return " ".join(phrase.split()).lower() in _text(tag).lower()
+
+
+def _check_css(css: str, spec: WebsiteSpecification) -> Iterator[str]:
+    if not css:
+        yield "styles.css is missing"
+        return
+    if EXTERNAL_CSS_URL.search(css):
+        yield "styles.css loads an external URL; use local files only"
+    if CSS_STUB.search(css):
+        yield "styles.css is a comment in place of the styles; send the complete file"
+    if len(css.strip()) < MIN_CSS_LENGTH:
+        yield "styles.css is too short to style the page; write complete responsive rules"
+    if STICKY.search(css) and ROOT_OVERFLOW_HIDDEN.search(css):
+        yield "overflow-x: hidden on html or body breaks position: sticky; remove it"
+    for name in ("primary_color", "background_color"):
+        color = getattr(spec.theme, name)
+        if color.lower() not in css.lower():
+            yield f"styles.css does not use theme.{name} ({color})"
+
+
+def _check_document(page: BeautifulSoup) -> Iterator[str]:
+    if not any(isinstance(node, Doctype) for node in page.contents):
+        yield "index.html is missing <!DOCTYPE html>"
+    for selector, tag in {
+        "meta[charset]": '<meta charset="UTF-8">',
+        "meta[name=viewport]": '<meta name="viewport" ...>',
+        "header, nav": "a <header> or <nav>",
+        "main": "<main>",
+        "footer": "<footer>",
+    }.items():
+        if not page.select_one(selector):
+            yield f"index.html is missing {tag}"
+
+    if (count := len(page.find_all("h1"))) != 1:
+        yield f"index.html must contain exactly one <h1> (found {count})"
+    ids = Counter(str(tag["id"]) for tag in page.select("[id]"))
+    if duplicates := sorted(name for name, uses in ids.items() if uses > 1):
+        yield f"these ids are used more than once: {', '.join(duplicates)}"
+    if page.select("button:not([type])"):
+        yield 'every <button> needs an explicit type="button"'
+    if any(EXTERNAL_CSS_URL.search(str(tag)) for tag in page.select("style, [style]")):
+        yield "a style in index.html loads an external URL; use local files only"
+    if placeholder := PLACEHOLDER_TEXT.search(_text(page)):
+        yield f"replace the placeholder text {placeholder.group()!r} with real content"
+
+
+def _check_assets(page: BeautifulSoup, files: Mapping[str, str]) -> Iterator[str]:
+    for tag in page.select(ASSET_SELECTOR):
+        reference = str(tag.get("src") or tag.get("href") or "").strip()
+        if reference.startswith("data:"):
+            continue
+        if reference.lower().startswith(("http://", "https://", "//")):
+            yield f"<{tag.name}> loads the external URL {reference!r}; use local files or inline SVG"
+            continue
+        try:
+            exists = sanitize_rel_path(reference) in files
+        except ValueError:
+            exists = False
+        if not exists:
+            yield f"<{tag.name}> points to {reference!r}, which does not exist"
+
+
+def _check_links(page: BeautifulSoup, spec: WebsiteSpecification) -> Iterator[str]:
+    targets = [str(tag["href"]).strip() for tag in page.select("a[href]")]
+    for target in targets:
+        if target in ("", "#") or target.lower().startswith("javascript:"):
+            yield f"the link {target!r} leads nowhere; use a #section, mailto: or tel:"
+        elif target.startswith("#") and not page.find(id=target[1:]):
+            yield f"the link {target!r} has no element with that id"
+    for item in spec.navigation:
+        if item.href not in targets:
+            yield f"the navigation link {item.label!r} ({item.href}) is missing"
+
+
+def _check_footer(page: BeautifulSoup, spec: WebsiteSpecification) -> Iterator[str]:
+    if page.footer and not _contains(page.footer, spec.footer_text):
+        yield f"<footer> must contain exactly {spec.footer_text!r}"
+
+
+def _check_section(page: BeautifulSoup, section: SectionSpec) -> Iterator[str]:
+    element = page.find(id=section.id)
+    if not isinstance(element, Tag):
+        yield f"no element has the id {section.id!r} of section {section.heading!r}"
+        return
+    for keyword in section.required_keywords:
+        if not _contains(element, keyword):
+            yield f"section #{section.id} does not mention {keyword!r}"
+    if len(section.purpose) >= MIN_LEAK_LENGTH and _contains(element, section.purpose):
+        yield f"section #{section.id} repeats its instructions; write text for the visitor instead"

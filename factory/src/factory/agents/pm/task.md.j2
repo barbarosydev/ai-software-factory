@@ -1,0 +1,3 @@
+Decide on this customer request:
+
+{{ issue.model_dump_json(indent=2) | untrusted("customer_issue") }}

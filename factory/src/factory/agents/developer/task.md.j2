@@ -1,0 +1,21 @@
+Build the website of this specification:
+
+{{ task.spec.model_dump_json(indent=2) | untrusted("specification") }}
+{% if task.files %}
+
+These are the current files. Change what is needed and keep the rest.
+{% for name, text in task.files.items() %}
+
+`{{ name }}`:
+```
+{{ text }}
+```
+{% endfor %}
+{% endif %}
+{% if task.findings %}
+
+Fix these findings from the last check:
+{% for finding in task.findings %}
+- {{ finding }}
+{% endfor %}
+{% endif %}

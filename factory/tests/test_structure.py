@@ -20,18 +20,18 @@ def test_missing_files_are_reported(spec: WebsiteSpecification, bundle: SiteBund
     ("old", "new", "expected"),
     [
         ('<meta charset="UTF-8">', "", "missing <meta charset"),
-        ("Weserstraße", "Weserstrañe", "spec.footer_text"),
-        ("Neukölln", "Berlin", "required_keyword 'Neukölln'"),
+        ("Weserstraße", "Weserstrañe", "<footer> must contain"),
+        ("Neukölln", "Berlin", "does not mention 'Neukölln'"),
         ('<a href="#menu">Menu</a>', "", "navigation link 'Menu'"),
         ("<h2>Menu</h2>", "<h1>Menu</h1>", "exactly one <h1>"),
-        ('<section id="hours">', '<section id="menu">', "duplicate element id"),
+        ('<section id="hours">', '<section id="menu">', "used more than once"),
         ("<h2>Hours</h2>", "<button>Hours</button>", 'type="button"'),
-        ("<h2>Hours</h2>", "<p>Map location placeholder</p>", "placeholder copy"),
-        ("<h2>Hours</h2>", '<a href="#">Hours</a>', "dead or empty link"),
-        ("<h2>Hours</h2>", '<a href="#team">Team</a>', "broken anchor link"),
+        ("<h2>Hours</h2>", "<p>Map location placeholder</p>", "placeholder text"),
+        ("<h2>Hours</h2>", '<a href="#">Hours</a>', "leads nowhere"),
+        ("<h2>Hours</h2>", '<a href="#team">Team</a>', "has no element with that id"),
         ("<h2>Hours</h2>", '<img src="https://cdn.example/a.png">', "external URL"),
         ("<h2>Hours</h2>", '<img src="photo.svg">', "does not exist"),
-        ("<h2>Hours</h2>", '<img src="../secret.svg">', "is invalid"),
+        ("<h2>Hours</h2>", '<img src="../secret.svg">', "does not exist"),
     ],
 )
 def test_html_mistakes(
@@ -44,11 +44,11 @@ def test_html_mistakes(
 @pytest.mark.parametrize(
     ("css", "expected"),
     [
-        ("/* wiped */", "too minimal"),
-        ("/* Existing styles.css content is preserved */", "preservation placeholder"),
-        ('body { background: url("https://cdn.example/bg.png"); }', "external http"),
+        ("/* wiped */", "too short"),
+        ("/* Existing styles.css content is preserved */", "comment in place of the styles"),
+        ('body { background: url("https://cdn.example/bg.png"); }', "external URL"),
         ("body { overflow-x: hidden; } header { position: sticky; }", "overflow-x: hidden"),
-        ("body { color: red; }", "spec.theme.primary_color"),
+        ("body { color: red; }", "theme.primary_color"),
     ],
 )
 def test_css_mistakes(
@@ -62,8 +62,10 @@ def test_leaked_instruction_is_reported(spec: WebsiteSpecification, bundle: Site
     spec.sections[0].purpose = "Welcome visitors with the tagline and a call to action."
     html = bundle.index_html.replace("Coffee in", spec.sections[0].purpose)
     errors = check_site_structure(bundle.files() | {"index.html": html}, spec)
-    assert "leaked spec.purpose" in "\n".join(errors)
+    assert "repeats its instructions" in "\n".join(errors)
 
 
 def test_outline_names_the_headings(bundle: SiteBundle) -> None:
-    assert "'Café Luna', 'Menu', 'Hours'" in outline_page(bundle.index_html)
+    assert "h1: Café Luna\nh2: Menu\nh2: Hours\nlink: Menu -> #menu" in outline_page(
+        bundle.index_html
+    )

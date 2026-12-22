@@ -23,7 +23,8 @@ MAX_ATTEMPTS = 3
 RETRY = RetryPolicy(maximum_attempts=3)
 
 
-@workflow.defn
+# A bug in workflow code should end the build, not leave it waiting for a fixed worker.
+@workflow.defn(failure_exception_types=[Exception])
 class BuildSite(PydanticAIWorkflow):
     """PM, then up to three rounds of developer, browser checks and reviewer."""
 

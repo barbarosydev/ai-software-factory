@@ -3,7 +3,8 @@
 # Usage: scripts/build.sh "<prompt>" [--slug <folder-name>]      (task build -- "<prompt>")
 # WEBSITES_REPO  checkout of ai-factory-websites with the browser checks (default: next to this repo)
 # BUILDS_DIR     where the sites are written (default: builds/ in this checkout)
-# Exit code: 0 when the site passed the checks and the review, 1 otherwise.
+# Exit code: 0 when the site passed the checks and the review, 1 when the build failed,
+# 2 when the request was rejected or needs an answer first.
 set -euo pipefail
 
 # shellcheck source=scripts/lib/common.sh

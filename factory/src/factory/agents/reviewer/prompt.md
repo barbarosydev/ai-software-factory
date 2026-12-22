@@ -14,7 +14,7 @@ Look at the desktop and the phone screenshot, read the outline, and compare both
 A matter of taste is not a reason to reject. Details the customer did not mention, such as invented menu items or example contact data, are fine.
 
 ## Your answer
-Call **`submit_review`** once with:
-- `approved`: your decision.
+Answer with one JSON object:
 - `summary`: two or three plain sentences about what the page offers and how it looks.
 - `findings`: when you reject, one entry for each problem. Say where it is, what is wrong and what it should be instead, so the developer can fix it without seeing the screenshot. Leave it empty when you approve.
+- `approved`: your decision.

@@ -34,13 +34,7 @@ async def check_site(draft: SiteDraft) -> CheckReport:
 @activity.defn
 async def review_site(task: ReviewTask) -> Review:
     """Show the page and its screenshots to the reviewer agent."""
-    draft = task.draft
-    evidence = _site_dir(draft) / "evidence"
-    prompt = reviewer_task(
-        task.issue,
-        draft.spec,
-        outline_page(draft.files["index.html"]),
-        (evidence / "desktop.png").read_bytes(),
-        (evidence / "mobile.png").read_bytes(),
-    )
-    return (await reviewer_agent.run(prompt)).output
+    evidence = _site_dir(task.draft) / "evidence"
+    screenshots = [(evidence / f"{name}.png").read_bytes() for name in ("desktop", "mobile")]
+    outline = outline_page(task.draft.files["index.html"])
+    return (await reviewer_agent.run(reviewer_task(task, outline, screenshots))).output

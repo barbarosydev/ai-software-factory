@@ -59,5 +59,6 @@ def bundle() -> SiteBundle:
             "header, main, footer { padding: 1.5rem; max-width: 72rem; margin: 0 auto; } "
             "nav a { color: var(--primary); }"
         ),
+        script_js="",
         summary="A page for the café.",
     )

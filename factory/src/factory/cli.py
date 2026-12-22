@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import logging
 import sys
 from datetime import datetime, timedelta
 
@@ -13,6 +14,9 @@ from factory.settings import Settings, get_settings
 from factory.telemetry import phoenix_exporter, setup_tracing
 from factory.worker import TASK_QUEUE, connect, create_worker
 from factory.workflows.build_site import BuildSite
+
+# A request that needs a person is not an error, but there is no website either.
+EXIT_CODES = {"verified": 0, "failed": 1, "rejected": 2, "needs_clarification": 2}
 
 
 async def build(issue: CustomerIssueInput, settings: Settings) -> BuildResult:
@@ -63,6 +67,13 @@ def describe(result: BuildResult, settings: Settings) -> str:
     return "\n".join(lines)
 
 
+def root_cause(error: BaseException) -> BaseException:
+    """Return the first error of a chain. Temporal wraps it once per layer."""
+    while error.__cause__:
+        error = error.__cause__
+    return error
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="task build --", description=__doc__)
     parser.add_argument("prompt", help="what the website is for and what it should contain")
@@ -75,14 +86,16 @@ def main() -> int:
         issue_body=args.prompt,
         target_site_slug=args.slug,
     )
+    # Temporal logs every retry with a stack trace. The history shows them better.
+    logging.getLogger("temporalio").setLevel(logging.ERROR)
     settings = get_settings()
     try:
         result = asyncio.run(build(issue, settings))
     except WorkflowFailureError as exc:
-        print(f"FAILED: {exc.cause or exc}", file=sys.stderr)
+        print(f"FAILED: {root_cause(exc)}", file=sys.stderr)
         return 1
     print(describe(result, settings))
-    return 0 if result.status == "verified" else 1
+    return EXIT_CODES[result.status]
 
 
 if __name__ == "__main__":

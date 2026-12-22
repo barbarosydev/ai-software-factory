@@ -66,7 +66,7 @@ class WebsiteSpecification(BaseModel):
     tagline: str = ""
     theme: ThemeSpec = Field(default_factory=ThemeSpec)
     navigation: list[NavLinkSpec] = Field(default_factory=list)
-    sections: list[SectionSpec] = Field(default_factory=list)
+    sections: list[SectionSpec] = Field(min_length=3, max_length=8)
     footer_text: str = ""
 
     @model_validator(mode="after")
@@ -81,8 +81,6 @@ class WebsiteSpecification(BaseModel):
         ):
             if not HEX_COLOR_RE.match(color):
                 raise ValueError(f"theme color {color!r} must be a 6-digit hex code")
-        if not (3 <= len(self.sections) <= 8):
-            raise ValueError(f"sections count {len(self.sections)} out of range [3, 8]")
         seen: set[str] = set()
         for sec in self.sections:
             if not SLUG_RE.match(sec.id):
@@ -115,10 +113,10 @@ class PMDecisionOutput(BaseModel):
 class SiteBundle(BaseModel):
     """The files of a website, as the developer agent returns them."""
 
-    index_html: str = Field(default="", description="The complete index.html, or empty to keep it")
-    styles_css: str = Field(default="", description="The complete styles.css, or empty to keep it")
-    script_js: str = Field(default="", description="The complete script.js, or empty to keep it")
-    summary: str = Field(default="", description="One sentence about what you built or changed")
+    index_html: str = Field(description="The complete index.html, or empty to keep it")
+    styles_css: str = Field(description="The complete styles.css, or empty to keep it")
+    script_js: str = Field(description="The complete script.js, or empty to keep it")
+    summary: str = Field(description="One sentence about what you built or changed")
 
     def files(self) -> dict[str, str]:
         """Return the files that have content, by name."""
@@ -159,11 +157,11 @@ class ReviewTask(BaseModel):
 
 
 class Review(BaseModel):
-    """The verdict of the reviewer agent."""
+    """The verdict of the reviewer agent. The model describes the page first, then decides."""
 
-    approved: bool
     summary: str
-    findings: list[str] = Field(default_factory=list)
+    findings: list[str]
+    approved: bool
 
     @model_validator(mode="after")
     def validate_findings(self) -> Review:

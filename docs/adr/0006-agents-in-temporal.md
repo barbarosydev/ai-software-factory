@@ -12,6 +12,9 @@ One build is a chain of slow model requests on a laptop. In the first version ea
 - **Durable model requests.** The PM and developer agents carry Pydantic AI's `TemporalDurability`. The agent loop runs in the workflow and each model request is its own activity with a timeout, a heartbeat and retries.
 - **The review is one activity.** The reviewer agent needs two full-page screenshots. Inside the workflow they would be stored in the history with every request, close to Temporal's 2 MB limit. So the activity reads them from disk and runs the agent there. A review is one or two requests, so little is repeated after a crash.
 - **Agents return files, they do not write them.** The developer's output is a `SiteBundle`. An output validator checks its structure as plain text and sends mistakes back in the same conversation. The `check_site` activity writes the files through `SiteSandbox` and starts the browser. After the last try the validator lets the site through, so the next round starts fresh with the browser's findings.
+- **Answers follow a JSON schema, without a thinking phase.** Ollama enforces the schema while the model writes. In a test on the Mac, `gemma4:12b` lost sections or sent broken JSON in all builds that used a tool call, and answered 6 of 6 requests well this way.
+- **Only Temporal retries.** Retries in the OpenAI client and LiteLLM are off for the agents. With three layers one bad request became 27 model calls.
+- **Prompts are files.** Each agent has `prompt.md` and a Jinja2 template `task.md.j2`, so no prompt is put together in Python.
 - **Routes, not keys.** An agent names its LiteLLM route. The worker turns the name into a model with the key from its environment, so Temporal stores only the name.
 - **The command brings its worker.** `task build` runs the worker in its own process.
 

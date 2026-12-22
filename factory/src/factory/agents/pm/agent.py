@@ -1,19 +1,21 @@
 """The PM agent turns a customer request into a website specification, or a question back."""
 
-from pydantic_ai import Agent, ModelSettings, ToolOutput
+from pydantic_ai import Agent, NativeOutput
 
-from factory.agents import load_prompt
-from factory.agents.gateway import durable_route
+from factory.agents import load_prompt, load_task
+from factory.agents.gateway import direct_answer, durable_route
 from factory.contracts import CustomerIssueInput, PMDecisionOutput
-from factory.guards import wrap_untrusted_input
 from factory.sites.color import ensure_accessible_primary
+
+TASK = load_task("pm")
 
 pm_agent = Agent(
     "pm-agent",
     name="pm",
-    output_type=ToolOutput(PMDecisionOutput, name="submit_decision", max_retries=3),
+    output_type=NativeOutput(PMDecisionOutput),
     instructions=load_prompt("pm"),
-    model_settings=ModelSettings(temperature=0.2, max_tokens=8192),
+    retries=3,
+    model_settings=direct_answer(temperature=0.2, max_tokens=8192),
     capabilities=durable_route(),
 )
 
@@ -28,6 +30,4 @@ def make_theme_readable(decision: PMDecisionOutput) -> PMDecisionOutput:
 
 
 def pm_task(issue: CustomerIssueInput) -> str:
-    return "Decide on this customer request:\n\n" + wrap_untrusted_input(
-        "customer_issue", issue.model_dump_json(indent=2)
-    )
+    return TASK.render(issue=issue)

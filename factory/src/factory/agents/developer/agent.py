@@ -1,20 +1,22 @@
 """The developer agent writes the files of a website. It returns them and never touches the disk."""
 
-from pydantic_ai import Agent, ModelRetry, ModelSettings, RunContext, ToolOutput
+from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
 
-from factory.agents import load_prompt
-from factory.agents.gateway import durable_route
+from factory.agents import load_prompt, load_task
+from factory.agents.gateway import direct_answer, durable_route
 from factory.contracts import DeveloperTask, SiteBundle
-from factory.guards import wrap_untrusted_input
 from factory.sites.structure import check_site_structure
+
+TASK = load_task("developer")
 
 developer_agent = Agent(
     "dev-agent",
     name="developer",
     deps_type=DeveloperTask,
-    output_type=ToolOutput(SiteBundle, name="write_site_bundle", max_retries=3),
+    output_type=NativeOutput(SiteBundle),
     instructions=load_prompt("developer"),
-    model_settings=ModelSettings(temperature=0.1, max_tokens=16384),
+    retries=3,
+    model_settings=direct_answer(temperature=0.1, max_tokens=16384),
     capabilities=durable_route(),
 )
 
@@ -33,14 +35,4 @@ def require_sound_structure(ctx: RunContext[DeveloperTask], bundle: SiteBundle) 
 
 
 def developer_task(task: DeveloperTask) -> str:
-    parts = [
-        "Build the website of this specification.",
-        wrap_untrusted_input("specification", task.spec.model_dump_json(indent=2)),
-    ]
-    if task.files:
-        parts.append("These are the current files. Change what is needed and keep the rest.")
-        parts += [f"`{name}`:\n```\n{text}\n```" for name, text in task.files.items()]
-    if task.findings:
-        findings = "\n".join(f"- {finding}" for finding in task.findings)
-        parts.append(f"Fix these findings from the last check:\n{findings}")
-    return "\n\n".join(parts)
+    return TASK.render(task=task)

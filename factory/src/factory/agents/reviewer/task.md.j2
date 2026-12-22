@@ -1,0 +1,13 @@
+Review this website. This is what the customer asked for:
+
+{{ issue.model_dump_json(indent=2) | untrusted("customer_issue") }}
+
+This is the specification it was built from:
+
+{{ spec.model_dump_json(indent=2) | untrusted("specification") }}
+
+These are the headings and links of the page:
+
+{{ outline | untrusted("page_outline") }}
+
+The first image shows the page on a desktop screen (1280 pixels wide), the second on a phone (375 pixels wide).
