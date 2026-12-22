@@ -6,6 +6,12 @@
 ## Please check before you merge
 
 - Read every text. A local model wrote it, and prices or details the customer did not give are made up.
+{% if result.replaced_texts %}
+- These texts of the current site were changed or removed:
+{% for text in result.replaced_texts %}
+  - {{ text }}
+{% endfor %}
+{% endif %}
 {% if result.review %}
 - Notes of the reviewer agent, which can be wrong: {{ result.review.summary }}
 {% for finding in result.review.findings %}

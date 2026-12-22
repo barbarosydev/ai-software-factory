@@ -12,14 +12,13 @@ This is the current content of the page:
 {{ task.content.model_dump_json() | untrusted("current_content") }}
 
 {% if task.findings %}
-A check of the finished page found these problems:
+A check of the finished page found these problems. Fix them and keep the rest:
 {% for finding in task.findings %}
 - {{ finding }}
 {% endfor %}
-
-Send only the sections in which you fix them.
 {% else %}
-Send only the sections that the request changes. Inside them, copy every text that stays, word for word.
+The request changes a page that is online. Copy every text word for word, unless the request contradicts it. What is new gets its own item, row or paragraph: new hours for an event do not replace the opening hours.
 {% endif %}
-Every section that you do not send stays exactly as it is.
 {% endif %}
+
+Send exactly these sections, each one complete: {{ task.sections_to_write | join(", ") }}

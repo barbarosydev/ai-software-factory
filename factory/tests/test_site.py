@@ -3,20 +3,14 @@
 import pytest
 
 from factory.contracts import Item, Row, SiteContent, WebsiteSpecification
-from factory.sites.content import check_content, missing_sections
+from factory.sites.content import check_content
 from factory.sites.page import render_site
 
 REQUEST = "A page for my café. Call +49 (0)30 1234."
 
 
 def test_sound_content_has_no_problems(spec: WebsiteSpecification, content: SiteContent) -> None:
-    assert missing_sections(content, spec) == []
     assert check_content(content, spec, REQUEST) == []
-
-
-def test_missing_section_is_named(spec: WebsiteSpecification, content: SiteContent) -> None:
-    del content.sections[1]
-    assert missing_sections(content, spec) == ["menu"]
 
 
 @pytest.mark.parametrize(

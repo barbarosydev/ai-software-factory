@@ -200,6 +200,7 @@ def test_pull_request_replaces_the_folder_of_the_site(
         decision=PMDecisionOutput(status="ready", spec=spec),
         attempts=1,
         site_dir="build/sites/cafe-luna",
+        replaced_texts=["Closed on Sunday"],
         checks=CheckReport(passed=["gate-01"]),
         review=Review(summary="A calm page", findings=["No prices"]),
     )
@@ -215,4 +216,4 @@ def test_pull_request_replaces_the_folder_of_the_site(
     branch = "git/refs/heads/factory/issue-7" if again else "git/refs"
     assert changes[branch]["sha"] == "git/commits-sha"
     body = changes["pulls/8" if again else "pulls"]["body"]
-    assert "Closes #7" in body and "No prices" in body
+    assert "Closes #7" in body and "No prices" in body and "Closed on Sunday" in body

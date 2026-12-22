@@ -199,15 +199,18 @@ def test_new_site_never_takes_the_folder_of_another(
     assert "'cafe-luna' is taken" in script.prompts("pm-agent")[1]
 
 
-def test_change_keeps_the_folder_and_every_text_that_was_not_sent(
+def test_change_writes_only_the_sections_the_pm_changed(
     run: Run, settings: Settings, spec: WebsiteSpecification, content: SiteContent
 ) -> None:
-    renamed = spec.model_copy(update={"site_slug": "cafe-luna-new"})
-    last = content.sections[-1].model_copy(update={"paragraphs": ["Closed on holidays"]})
+    changed = spec.model_copy(update={"site_slug": "cafe-luna-new"}, deep=True)
+    changed.sections[2].purpose = "Add that the café is closed on holidays"
+    menu, hours = content.model_copy(deep=True).sections[1:]
+    menu.items = []
+    hours.rows[0].value = "8:00 to 19:00"
     script = Script(
         checks=[PASSED],
-        pm_agent=[PMDecisionOutput(status="ready", spec=renamed)],
-        dev_agent=[SiteContent(sections=[last])],
+        pm_agent=[PMDecisionOutput(status="ready", spec=s) for s in (spec, changed)],
+        dev_agent=[SiteContent(sections=[menu]), SiteContent(sections=[menu, hours])],
         review_agent=[Review(summary="A calm page", findings=[])],
     )
     current = CurrentSite(spec=spec, content=content)
@@ -215,8 +218,27 @@ def test_change_keeps_the_folder_and_every_text_that_was_not_sent(
     result, _ = run(script, request)
     assert result.decision.spec and result.decision.spec.operation == "modify"
     assert result.site_dir.endswith("sites/cafe-luna")
-    for route in ("pm-agent", "dev-agent"):
-        assert "Lemon cake" in script.prompts(route)[0]
+    assert "This is the current specification" in script.prompts("pm-agent")[1]
+    assert "Lemon cake" in script.prompts("dev-agent")[0]
+    assert "all of these sections: hours" in script.prompts("dev-agent")[1]
 
     stored = (settings.builds_dir / result.site_dir / "content.json").read_text(encoding="utf-8")
-    assert SiteContent.model_validate_json(stored).sections == [*content.sections[:-1], last]
+    assert SiteContent.model_validate_json(stored).sections == [*content.sections[:2], hours]
+    assert result.replaced_texts == ["8:00 to 18:00"]
+
+
+def test_change_of_the_colors_keeps_every_text(
+    run: Run, spec: WebsiteSpecification, content: SiteContent
+) -> None:
+    green = spec.model_copy(deep=True)
+    green.theme.accent_color = "#006400"
+    script = Script(
+        checks=[PASSED],
+        pm_agent=[PMDecisionOutput(status="ready", spec=green)],
+        dev_agent=[],
+        review_agent=[Review(summary="A calm page", findings=[])],
+    )
+    current = CurrentSite(spec=spec, content=content)
+    request = REQUEST.model_copy(update={"target_slug": "cafe-luna", "current_site": current})
+    result, _ = run(script, request)
+    assert (result.status, result.replaced_texts) == ("verified", [])

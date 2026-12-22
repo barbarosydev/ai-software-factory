@@ -210,6 +210,13 @@ class DeveloperTask(BaseModel):
     content: SiteContent = SiteContent(sections=[])
     findings: list[str] = Field(default_factory=list)
 
+    @property
+    def sections_to_write(self) -> list[str]:
+        """The sections that are new, or that the PM agent changed in the specification."""
+        current = self.request.current_site
+        unchanged = current.spec.sections if current else []
+        return [section.id for section in self.spec.sections if section not in unchanged]
+
 
 class SiteDraft(BaseModel):
     """One version of a site, to be written to the folder of its build and checked there."""
@@ -245,6 +252,9 @@ class BuildResult(BaseModel):
     decision: PMDecisionOutput
     attempts: int = 0
     site_dir: str = ""
+    replaced_texts: list[str] = Field(
+        default_factory=list, description="Texts of the current site that the new one has not"
+    )
     checks: CheckReport | None = None
     review: Review | None = None
     developer_error: str = Field(default="", description="Why the last answer was unusable")

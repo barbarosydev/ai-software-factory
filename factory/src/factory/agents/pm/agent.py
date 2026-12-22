@@ -30,6 +30,9 @@ def settle_folder(ctx: RunContext[CustomerRequest], decision: PMDecisionOutput) 
     spec.site_slug = request.target_slug or spec.site_slug
     if spec.operation == "create" and spec.site_slug in request.existing_sites:
         raise ModelRetry(f"The site_slug {spec.site_slug!r} is taken. Choose another one.")
+    current = request.current_site
+    if current and spec == current.spec.model_copy(update={"operation": "modify"}):
+        raise ModelRetry("This is the current specification. Put what the customer wants into it.")
     return decision
 
 

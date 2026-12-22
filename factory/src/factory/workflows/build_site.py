@@ -19,8 +19,10 @@ with workflow.unsafe.imports_passed_through():
         DeveloperTask,
         Review,
         ReviewTask,
+        SiteContent,
         SiteDraft,
     )
+    from factory.sites.content import replaced_texts
 
 MAX_ATTEMPTS = 3
 RETRY = RetryPolicy(maximum_attempts=3)
@@ -52,11 +54,13 @@ class BuildSite(PydanticAIWorkflow):
         for attempt in range(1, MAX_ATTEMPTS + 1):
             result.attempts = attempt
             try:
-                content = (await developer_agent.run(developer_task(task), deps=task)).output
+                content = await self.write(task)
             except UnexpectedModelBehavior as error:  # cut off or never valid: start afresh
                 result.developer_error = str(error)
                 continue
             result.developer_error = ""
+            if request.current_site:
+                result.replaced_texts = replaced_texts(request.current_site.content, content)
             task.content = content
             draft = SiteDraft(build_id=build_id, spec=task.spec, content=content)
 
@@ -72,6 +76,12 @@ class BuildSite(PydanticAIWorkflow):
                 result.review = await self.review(ReviewTask(request=request, draft=draft))
                 break
         return result
+
+    async def write(self, task: DeveloperTask) -> SiteContent:
+        """Ask for the texts. A change of the colors only needs none."""
+        if not task.sections_to_write:
+            return task.content
+        return (await developer_agent.run(developer_task(task), deps=task)).output
 
     async def review(self, task: ReviewTask) -> Review | None:
         """Ask for notes on a page that passed. Without them it is still a good page."""
