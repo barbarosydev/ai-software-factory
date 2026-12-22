@@ -5,7 +5,7 @@ An AI software factory: Pydantic AI agents turn GitHub issues into verified stat
 ## Architecture
 
 - `factory/` is the only application. It is Python: Pydantic AI for the agents, Temporal for the workflow. See the README for what is built so far.
-- Three agents: PM, developer and reviewer. Browser checks run as plain code, not as an agent.
+- One workflow, `BuildSite`: PM agent, then up to three rounds of developer agent and browser checks, then notes from the reviewer agent for the person who decides. Browser checks run as plain code, from a checkout of `ai-factory-websites`.
 - The k3d cluster `ai-software-factory` runs in Docker Desktop (`infra/k3d/config.yaml`). Terraform (`infra/terraform/environments/local`, which calls `infra/terraform/modules/platform`) installs PostgreSQL, LiteLLM, Temporal and Arize Phoenix in namespace `ai-platform`.
 - Ollama runs natively on the Mac for the GPU. LiteLLM reaches it only through the `ollama` Service. Routes: pm-agent on gemma4:12b, dev-agent and review-agent on gemma4:e4b.
 - Decisions and their reasons: `docs/adr/`.
@@ -25,6 +25,7 @@ Use `task` for everything. Logic lives in `scripts/`, never in the Taskfile.
 | `task logs -- <component>` | Logs of `litellm`, `temporal`, `phoenix`, `postgres`, `ollama` or `cnpg` |
 | `task plan` / `task apply` | Terraform plan or apply for the local environment |
 | `task kube -- <kubectl args>` | kubectl against the project cluster only |
+| `task build -- "<prompt>"` | Build one website with the local models, into `builds/` (`--slug <name>`) |
 | `task test` | Tests of the Python application |
 | `task lint` | All linters, type checks, Terraform module tests and policies |
 | `task ci` | Lint, every test and gitleaks; must pass before every commit |
@@ -36,7 +37,7 @@ Use `task` for everything. Logic lives in `scripts/`, never in the Taskfile.
 
 1. Every cluster command uses the project kubeconfig `.kube/config`. The global kubeconfig holds real AKS contexts: never use it, never switch contexts. Use `task kube -- ...`.
 2. All cluster changes go through Terraform. No `kubectl apply`, `kubectl edit` or `helm install` by hand.
-3. Agents never get a shell tool, and their file access stays inside one site folder (`SiteSandbox`).
+3. Agents never get a shell or a file tool. They return content, the page template turns it into files, and `SiteSandbox` writes them inside one site folder.
 4. Never read or print Terraform state, tfvars, `.env`, the kubeconfig or Kubernetes Secret values. Refer to secrets by name.
 5. No secret in any file, log, prompt or Temporal payload. See `docs/secrets.md`.
 6. Pin every version exactly (tools, charts, images, providers). Bump with the upgrade-version skill.

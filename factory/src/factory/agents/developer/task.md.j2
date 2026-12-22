@@ -1,0 +1,20 @@
+Write the content of the website for this customer:
+
+{{ task.issue.issue_body | untrusted("customer_request") }}
+
+This is the specification:
+
+{{ task.spec.model_dump_json(indent=2) | untrusted("specification") }}
+{% if task.content %}
+
+This is the current content:
+
+```json
+{{ task.content.model_dump_json(indent=2) }}
+```
+
+A check of the finished page found these problems. Fix them, keep the rest, and send the complete content again:
+{% for finding in task.findings %}
+- {{ finding }}
+{% endfor %}
+{% endif %}

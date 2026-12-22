@@ -1,0 +1,13 @@
+Review this website. This is what the customer asked for:
+
+{{ issue.issue_body | untrusted("customer_request") }}
+
+These are the texts of the page, section by section:
+{% for section in draft.spec.sections %}
+
+{{ ([section.heading] + draft.content.section(section.id).texts()) | join("\n") | untrusted(section.id) }}
+{% endfor %}
+
+The footer says: {{ draft.spec.footer_text | untrusted("footer") }}
+
+The first image shows the page on a desktop screen (1280 pixels wide), the second on a phone (375 pixels wide).

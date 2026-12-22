@@ -1,0 +1,75 @@
+:root {
+  --text: {{ palette.text }};
+  --background: {{ palette.background }};
+  --surface: {{ palette.surface }};
+  --border: {{ palette.border }};
+  --accent: {{ palette.accent }};
+  --on-accent: {{ palette.on_accent }};
+  --heading-font: {{ "Georgia, 'Times New Roman', serif" if spec.theme.heading_font == "serif" else "system-ui, sans-serif" }};
+}
+
+/* Page */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font: 1.0625rem/1.65 system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+h1, h2, h3, h4 { margin: 0 0 1rem; font-family: var(--heading-font); line-height: 1.2; }
+h1 { font-size: clamp(2.25rem, 6vw, 3.75rem); }
+h2 { font-size: clamp(1.75rem, 4vw, 2.5rem); }
+h3 { font-size: 1.25rem; margin-bottom: 0.5rem; }
+p, ul, ol, dl, table, address { margin: 0 0 1.25rem; }
+p, li, address { max-width: 65ch; }
+address { font-style: normal; }
+a { color: var(--accent); text-underline-offset: 0.2em; }
+svg { display: block; max-width: 100%; height: auto; }
+section[id] { padding: clamp(3rem, 8vw, 5.5rem) 0; scroll-margin-top: 4rem; }
+section:nth-of-type(even) { background: var(--surface); }
+.container { width: min(70rem, 100% - 2.5rem); margin-inline: auto; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+main:focus { outline: none; }
+
+/* Header and menu */
+.skip-link { position: absolute; left: 1rem; top: -5rem; z-index: 30; padding: 0.75rem 1rem; background: var(--accent); color: var(--on-accent); }
+.skip-link:focus { top: 1rem; }
+.site-header { position: sticky; top: 0; z-index: 20; background: var(--background); border-bottom: 1px solid var(--border); }
+.site-header .container { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; min-height: 4rem; padding-block: 0.5rem; }
+.brand { font: 700 1.25rem/1.2 var(--heading-font); color: var(--text); text-decoration: none; }
+.site-nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
+.site-nav a { padding: 0.5rem 0; color: var(--text); font-weight: 500; text-decoration: none; }
+.site-nav a:hover { color: var(--accent); text-decoration: underline; }
+.nav-toggle { display: none; padding: 0.5rem 1rem; border: 1px solid var(--text); border-radius: 0.5rem; background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+
+/* Hero */
+.hero .container { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 3rem; align-items: center; }
+.hero p { font-size: 1.25rem; }
+.hero-art { display: grid; place-items: center; width: min(100%, 22rem); aspect-ratio: 1; margin-inline: auto; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+.hero-art svg { width: 55%; stroke-width: 1; }
+
+/* Content */
+.button { display: inline-block; margin: 0 0.5rem 0.75rem 0; padding: 0.75rem 1.5rem; border: 2px solid var(--accent); border-radius: 0.5rem; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
+.button.secondary { background: transparent; color: var(--accent); }
+.button:hover { text-decoration: underline; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; }
+.card { padding: 1.5rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--background); }
+.card > :last-child { margin-bottom: 0; }
+.price { color: var(--accent); font-weight: 700; }
+table { width: 100%; max-width: 40rem; border-collapse: collapse; }
+th, td { padding: 0.75rem 1rem 0.75rem 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+td { padding-right: 0; text-align: right; }
+
+.site-footer { padding: 2rem 0; border-top: 1px solid var(--border); }
+
+@media (max-width: 48rem) {
+  .brand { flex: 1; }
+  .js .nav-toggle { display: block; }
+  .js .site-nav { display: none; flex-direction: column; width: 100%; padding-bottom: 0.5rem; }
+  .js .site-nav.open { display: flex; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

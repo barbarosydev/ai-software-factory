@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -37,11 +37,33 @@ class CustomerIssueInput(BaseModel):
     clarifications: list[IssueComment] = Field(default_factory=list)
 
 
+# Each one is an SVG file in sites/template/icons/.
+Icon = Literal[
+    "art",
+    "book",
+    "bread",
+    "business",
+    "camera",
+    "coffee",
+    "event",
+    "fitness",
+    "flower",
+    "health",
+    "nature",
+    "restaurant",
+    "scissors",
+    "shop",
+    "tools",
+    "wine",
+]
+
+
 class ThemeSpec(BaseModel):
     primary_color: str = "#2C1A12"
     background_color: str = "#FAF6F0"
     accent_color: str = "#C87D44"
-    font_pairing: str = "Georgia, serif + system-ui, sans-serif"
+    heading_font: Literal["serif", "sans-serif"] = "serif"
+    icon: Icon = "shop"
 
 
 class NavLinkSpec(BaseModel):
@@ -54,7 +76,6 @@ class SectionSpec(BaseModel):
     heading: str
     purpose: str = ""
     required_keywords: list[str] = Field(default_factory=list)
-    required_elements: list[str] = Field(default_factory=list)
 
 
 class WebsiteSpecification(BaseModel):
@@ -62,18 +83,23 @@ class WebsiteSpecification(BaseModel):
     site_slug: str
     operation: Literal["create", "modify"] = "create"
     category: str = "Local Business"
-    page_title: str
+    language: str = Field(default="en", pattern=r"^[a-z]{2}$")
+    business_name: str = Field(min_length=1)
+    page_title: str = Field(min_length=1)
     tagline: str = ""
     theme: ThemeSpec = Field(default_factory=ThemeSpec)
-    navigation: list[NavLinkSpec] = Field(default_factory=list)
-    sections: list[SectionSpec] = Field(default_factory=list)
-    footer_text: str = ""
+    navigation: list[NavLinkSpec] = Field(min_length=1)
+    sections: list[SectionSpec] = Field(min_length=3, max_length=8)
+    footer_text: str = Field(min_length=1)
 
     @model_validator(mode="after")
     def validate_invariants(self) -> WebsiteSpecification:
         validate_site_slug(self.site_slug)
-        if not self.page_title.strip():
-            raise ValueError("page_title must not be empty")
+        headings = [section.heading for section in self.sections]
+        labels = [link.label for link in self.navigation]
+        for title in (self.business_name, self.page_title, *headings, *labels):
+            if not any(character.isalnum() for character in title):
+                raise ValueError(f"{title!r} is not a title a visitor can read")
         for color in (
             self.theme.primary_color,
             self.theme.background_color,
@@ -81,8 +107,6 @@ class WebsiteSpecification(BaseModel):
         ):
             if not HEX_COLOR_RE.match(color):
                 raise ValueError(f"theme color {color!r} must be a 6-digit hex code")
-        if not (3 <= len(self.sections) <= 8):
-            raise ValueError(f"sections count {len(self.sections)} out of range [3, 8]")
         seen: set[str] = set()
         for sec in self.sections:
             if not SLUG_RE.match(sec.id):
@@ -90,8 +114,9 @@ class WebsiteSpecification(BaseModel):
             if sec.id in seen:
                 raise ValueError(f"duplicate section id {sec.id!r}")
             seen.add(sec.id)
-            if not sec.heading.strip():
-                raise ValueError(f"section {sec.id!r} heading must not be empty")
+        for link in self.navigation:
+            if link.href.removeprefix("#") not in seen:
+                raise ValueError(f"navigation link {link.href!r} must be # and the id of a section")
         return self
 
 
@@ -110,3 +135,96 @@ class PMDecisionOutput(BaseModel):
         if self.status == "rejected" and not self.rejection_reason.strip():
             raise ValueError("status is rejected but rejection_reason is empty")
         return self
+
+
+class Item(BaseModel):
+    """A product, a service, a person or anything else that gets a card."""
+
+    name: str
+    description: str
+    price: str = Field(description="With the currency, or empty")
+
+
+class Row(BaseModel):
+    """A line of a table, such as a day with its opening hours or a service with its price."""
+
+    label: str
+    value: str
+
+
+class SectionContent(BaseModel):
+    """The texts below the heading of a section. The page shows them in this order."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    id: str = Field(description="The id of the section in the specification")
+    paragraphs: list[str] = Field(max_length=5)
+    items: list[Item] = Field(max_length=12)
+    rows: list[Row] = Field(max_length=20)
+    address: str = Field(description="Street and city, separated by a comma, or empty")
+    phone: str
+    email: str
+
+    def texts(self) -> list[str]:
+        """Return every text of the section that is not empty."""
+        items = [text for item in self.items for text in (item.name, item.description, item.price)]
+        rows = [text for row in self.rows for text in (row.label, row.value)]
+        texts = [*self.paragraphs, *items, *rows, self.address, self.phone, self.email]
+        return [text for text in texts if text.strip()]
+
+
+class SiteContent(BaseModel):
+    """What the developer agent writes: plain texts. The page template makes the HTML."""
+
+    sections: list[SectionContent] = Field(max_length=8)
+
+    def section(self, section_id: str) -> SectionContent:
+        return next(section for section in self.sections if section.id == section_id)
+
+
+class DeveloperTask(BaseModel):
+    """What the developer agent works from. On a repair it holds the last content and findings."""
+
+    issue: CustomerIssueInput
+    spec: WebsiteSpecification
+    content: SiteContent | None = None
+    findings: list[str] = Field(default_factory=list)
+
+
+class SiteDraft(BaseModel):
+    """One version of a site, to be written to the folder of its build and checked there."""
+
+    build_id: str
+    spec: WebsiteSpecification
+    content: SiteContent
+
+
+class CheckReport(BaseModel):
+    """The result of the browser checks."""
+
+    passed: list[str] = Field(default_factory=list)
+    findings: list[str] = Field(default_factory=list)
+
+
+class ReviewTask(BaseModel):
+    issue: CustomerIssueInput
+    draft: SiteDraft
+
+
+class Review(BaseModel):
+    """What the reviewer agent noticed. A person reads it and decides."""
+
+    summary: str
+    findings: list[str]
+
+
+class BuildResult(BaseModel):
+    """How a build ended. `verified` means that all browser checks passed."""
+
+    status: Literal["verified", "failed", "needs_clarification", "rejected"]
+    decision: PMDecisionOutput
+    attempts: int = 0
+    site_dir: str = ""
+    checks: CheckReport | None = None
+    review: Review | None = None
+    developer_error: str = Field(default="", description="Why the last answer was unusable")

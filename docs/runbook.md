@@ -3,6 +3,7 @@
 | Situation | Command |
 | --- | --- |
 | Check the Mac | `task doctor:prereqs` |
+| Build one website | `task build -- "<prompt>"` (`--slug <name>` names its folder) |
 | Test the Python application | `task test` (`-- -k <name>` runs a subset) |
 | Lint and secret scan | `task ci` (`task lint` for linters, policies and module tests only) |
 | Start everything (and run doctor) | `task up` |
