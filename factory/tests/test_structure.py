@@ -3,8 +3,8 @@
 import pathlib
 
 from factory.contracts import SectionSpec, WebsiteSpecification
-from factory.site.sandbox import SiteSandbox
-from factory.site.structure import check_site_structure, scan_external_urls
+from factory.sites.sandbox import SiteSandbox
+from factory.sites.structure import check_site_structure, scan_external_urls
 
 
 def _sample_spec() -> WebsiteSpecification:

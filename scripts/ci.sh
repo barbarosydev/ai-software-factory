@@ -23,16 +23,16 @@ info "lint"
 "$REPO_ROOT/scripts/lint.sh"
 
 info "hook tests"
-"$REPO_ROOT/tests/hooks/run.sh"
+"$REPO_ROOT/scripts/tests/hooks/run.sh"
 
 info "state check tests"
-"$REPO_ROOT/tests/state/run.sh"
+"$REPO_ROOT/scripts/tests/state/run.sh"
 
 info "script library tests"
-"$REPO_ROOT/tests/lib/run.sh"
+"$REPO_ROOT/scripts/tests/lib/run.sh"
 
 info "python tests"
-python3 -B -m unittest discover -s "$REPO_ROOT/tests/python" -q
+python3 -B -m unittest discover -s "$REPO_ROOT/scripts/tests/python" -q
 
 info "application tests"
 "$REPO_ROOT/scripts/test.sh"

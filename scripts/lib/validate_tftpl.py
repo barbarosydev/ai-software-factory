@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline validator for Terraform `.yaml.tftpl` Helm values templates.
 
-Checks every module under `terraform/modules/*/`:
+Checks every module under `infra/terraform/modules/*/`:
   1. Variable alignment: keys passed in `templatefile("${path.module}/<name>.yaml.tftpl", { ... })`
      in `main.tf` must match the `${var}` placeholders used inside `<name>.yaml.tftpl`.
   2. Rendered YAML validity: rendering `<name>.yaml.tftpl` with representative mock values
@@ -148,7 +148,7 @@ def render_tftpl_for_yaml_check(tpl_text: str) -> str:
 
 def validate_all() -> int:
     errors: list[str] = []
-    modules_dir = REPO_ROOT / "terraform" / "modules"
+    modules_dir = REPO_ROOT / "infra" / "terraform" / "modules"
     for mod_dir in sorted(modules_dir.iterdir()):
         if not mod_dir.is_dir():
             continue

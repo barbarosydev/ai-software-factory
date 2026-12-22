@@ -17,7 +17,7 @@ before="$(user_kubeconfig_fingerprint)"
 state="$(cluster_state)"
 case "$state" in
   absent)
-    info "creating cluster $CLUSTER_NAME from cluster/k3d-config.yaml"
+    info "creating cluster $CLUSTER_NAME from infra/k3d/config.yaml"
     k3d cluster create --config "$K3D_CONFIG"
     ;;
   stopped)

@@ -43,9 +43,9 @@
       "Bash(git diff*)",
       "Bash(git log*)",
       "Bash(git branch --show-current)",
-      "Bash(tests/hooks/run.sh)",
-      "Bash(tests/lib/run.sh)",
-      "Bash(tests/state/run.sh)",
+      "Bash(scripts/tests/hooks/run.sh)",
+      "Bash(scripts/tests/lib/run.sh)",
+      "Bash(scripts/tests/state/run.sh)",
       "Bash(mise ls*)",
       "Bash(mise --version)",
       "Bash(task state:check*)"

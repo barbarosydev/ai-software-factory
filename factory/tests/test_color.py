@@ -2,7 +2,7 @@
 
 import pytest
 
-from factory.site.color import contrast_ratio, ensure_accessible_primary
+from factory.sites.color import contrast_ratio, ensure_accessible_primary
 
 
 def test_wcag_contrast_math_and_auto_adjustment() -> None:

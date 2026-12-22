@@ -6,7 +6,7 @@ An AI software factory: Pydantic AI agents turn GitHub issues into verified stat
 
 - `factory/` is the only application. It is Python: Pydantic AI for the agents, Temporal for the workflow. See the README for what is built so far.
 - Three agents: PM, developer and reviewer. Browser checks run as plain code, not as an agent.
-- The k3d cluster `ai-software-factory` runs in Docker Desktop (`cluster/k3d-config.yaml`). Terraform (`terraform/environments/local`, modules in `terraform/modules/`) installs PostgreSQL, LiteLLM, Temporal and Arize Phoenix in namespace `ai-platform`.
+- The k3d cluster `ai-software-factory` runs in Docker Desktop (`infra/k3d/config.yaml`). Terraform (`infra/terraform/environments/local`, which calls `infra/terraform/modules/platform`) installs PostgreSQL, LiteLLM, Temporal and Arize Phoenix in namespace `ai-platform`.
 - Ollama runs natively on the Mac for the GPU. LiteLLM reaches it only through the `ollama` Service. Routes: pm-agent on gemma4:12b, dev-agent and review-agent on gemma4:e4b.
 - Decisions and their reasons: `docs/adr/`.
 
@@ -49,7 +49,7 @@ A reviewer reports findings and never changes anything.
 
 | Role | Use it | Checklist |
 | --- | --- | --- |
-| Terraform reviewer | After editing `terraform/` | `.claude/agents/terraform-reviewer.md` |
+| Terraform reviewer | After editing `infra/terraform/` | `.claude/agents/terraform-reviewer.md` |
 | Platform verifier | Before opening a pull request | `.claude/agents/platform-verifier.md` |
 | Version and security auditor | Around a version bump | `.claude/agents/version-security-auditor.md` |
 | Kubernetes troubleshooter | When a pod or service does not answer | `.claude/agents/k8s-troubleshooter.md` |
@@ -58,7 +58,7 @@ A reviewer reports findings and never changes anything.
 
 1. One branch and one pull request per task. Never commit on main, never merge your own pull request.
 2. `task ci` passes.
-3. If `terraform/`, `cluster/`, `scripts/` or `tests/` changed: `task apply`, then a second `task plan` shows no changes, and `task doctor` is green.
+3. If `infra/` or `scripts/` changed: `task apply`, then a second `task plan` shows no changes, and `task doctor` is green.
 4. Docs or an ADR are updated when behaviour, a pin, a port or a command changed.
 5. Git worktrees share one live stack (`STACK_HOME` in `scripts/lib/common.sh`); commands that change it take a lock.
 

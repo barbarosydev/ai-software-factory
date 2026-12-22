@@ -15,7 +15,7 @@ Blocks (exit 2, reason on stderr, which Claude reads):
 
 Commands nested in `bash -c "..."`, `sh -c`, `eval`, `$(...)` and backticks are
 checked too. Everything else passes (exit 0). Standard library only.
-Tests: tests/hooks/run.sh (task ci runs them).
+Tests: scripts/tests/hooks/run.sh (task ci runs them).
 """
 
 import json

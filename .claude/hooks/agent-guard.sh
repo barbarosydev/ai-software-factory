@@ -5,7 +5,7 @@
 # the call comes from one of those agents (hook input agent_type), commands that
 # change the cluster, Terraform, git, GitHub or files are blocked (exit 2, reason
 # on stderr). The main conversation and other agents are not affected.
-# Tests: tests/hooks/run.sh
+# Tests: scripts/tests/hooks/run.sh
 set -euo pipefail
 
 command -v jq >/dev/null 2>&1 || exit 0

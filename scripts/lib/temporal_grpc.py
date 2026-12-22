@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Minimal, zero-dependency Temporal gRPC worker helper over HTTP/2 (h2c).
 
-Used by `tests/smoke/temporal.sh` (`task doctor -- --only temporal` and `task doctor`) to poll
+Used by `infra/smoke/temporal.sh` (`task doctor -- --only temporal` and `task doctor`) to poll
 a workflow task on `localhost:7233` from the Mac and complete it with a JSON payload,
 without requiring an external Python virtualenv or the `temporalio` / `grpcio` wheels.
 

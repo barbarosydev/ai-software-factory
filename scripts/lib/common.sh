@@ -30,11 +30,11 @@ KUBE_CONTEXT="k3d-${CLUSTER_NAME}"
 # from REPO_ROOT, so a worktree verifies its own branch against the one cluster.
 if [[ -z "${STACK_HOME:-}" ]]; then
   STACK_HOME="$(git -C "$REPO_ROOT" worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')"
-  [[ -n "$STACK_HOME" && -d "$STACK_HOME/terraform/environments/local" ]] || STACK_HOME="$REPO_ROOT"
+  [[ -n "$STACK_HOME" && -d "$STACK_HOME/infra/terraform/environments/local" ]] || STACK_HOME="$REPO_ROOT"
 fi
-TF_STATE_FILE="$STACK_HOME/terraform/environments/local/terraform.tfstate"
+TF_STATE_FILE="$STACK_HOME/infra/terraform/environments/local/terraform.tfstate"
 KUBECONFIG="$STACK_HOME/.kube/config"
-K3D_CONFIG="$REPO_ROOT/cluster/k3d-config.yaml"
+K3D_CONFIG="$REPO_ROOT/infra/k3d/config.yaml"
 OLLAMA_URL="${OLLAMA_URL:-http://127.0.0.1:11434}"
 export STACK_HOME TF_STATE_FILE CLUSTER_NAME KUBE_CONTEXT KUBECONFIG K3D_CONFIG OLLAMA_URL
 
@@ -156,7 +156,7 @@ PROBE_IMAGE="busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bd
 export PROBE_IMAGE
 
 # Probes that need psql or LiteLLM's Python reuse the exact image (tag@digest) the
-# cluster already runs, so terraform/environments/local/variables.tf is the only pin.
+# cluster already runs, so infra/terraform/modules/platform/variables.tf is the only pin.
 # Each prints the image, or returns 1 when the workload is missing.
 postgres_probe_image() {
   local img

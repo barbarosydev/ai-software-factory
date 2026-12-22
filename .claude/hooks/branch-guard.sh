@@ -4,7 +4,7 @@
 # switch this checkout to main mid-task, so
 # the branch is checked at the moment of the commit, not trusted from earlier.
 # Blocks (exit 2, reason on stderr): `git commit` while main is checked out, and
-# `git push` while on main or with main as the target. Tests: tests/hooks/run.sh
+# `git push` while on main or with main as the target. Tests: scripts/tests/hooks/run.sh
 set -euo pipefail
 
 command -v jq >/dev/null 2>&1 || exit 0

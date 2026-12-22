@@ -82,7 +82,7 @@ fi
 
 # 2. Cluster, project kubeconfig, node, Traefik :8080, pod-to-Ollama, ai-platform pods, user kubeconfig unchanged
 if should_run cluster; then
-  run_suite "$REPO_ROOT/tests/smoke/cluster.sh"
+  run_suite "$REPO_ROOT/infra/smoke/cluster.sh"
 
   if [[ -f "$KUBECONFIG" ]] && [[ "$(cluster_state)" == "running" ]]; then
     not_ready="$(kc get pods -n ai-platform -o json 2>/dev/null | jq -r '
@@ -108,26 +108,26 @@ fi
 
 # 3. PostgreSQL operator, cluster, databases and per-role login isolation
 if should_run postgres; then
-  run_suite "$REPO_ROOT/tests/smoke/postgres.sh"
+  run_suite "$REPO_ROOT/infra/smoke/postgres.sh"
 fi
 
 # 4. LiteLLM gateway, Admin UI, model completions (or --fast /v1/models) and virtual key isolation
 if should_run litellm; then
   if (( fast_mode )); then
-    run_suite "$REPO_ROOT/tests/smoke/litellm.sh" --fast
+    run_suite "$REPO_ROOT/infra/smoke/litellm.sh" --fast
   else
-    run_suite "$REPO_ROOT/tests/smoke/litellm.sh"
+    run_suite "$REPO_ROOT/infra/smoke/litellm.sh"
   fi
 fi
 
 # 5. Temporal deployments, schema/namespace Jobs, host gRPC, Mac workflow and Web UI
 if should_run temporal; then
-  run_suite "$REPO_ROOT/tests/smoke/temporal.sh"
+  run_suite "$REPO_ROOT/infra/smoke/temporal.sh"
 fi
 
 # 6. Arize Phoenix deployment, policy, Web UI, OTLP HTTP ingestion and span query
 if should_run observability; then
-  run_suite "$REPO_ROOT/tests/smoke/observability.sh"
+  run_suite "$REPO_ROOT/infra/smoke/observability.sh"
 fi
 
 # 7. Terraform state holds no secret values (prints counts and addresses, never values)

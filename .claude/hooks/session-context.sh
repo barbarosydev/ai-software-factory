@@ -5,7 +5,7 @@
 # Read-only and fast: git only, no Docker or cluster calls.
 # Reports the directory the session runs in (the hook input's cwd): in a git
 # worktree that differs from the project directory and has its own branch.
-# Tests: tests/hooks/run.sh
+# Tests: scripts/tests/hooks/run.sh
 set -uo pipefail
 
 dir=""

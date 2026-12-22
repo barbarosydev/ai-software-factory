@@ -14,7 +14,7 @@
 | See what runs & memory use | `task status` |
 | UIs, secret names and API commands | `task access` (`-- --copy master` copies Admin UI password, `-- --open all` opens all Web UIs in macOS browser) |
 | Inspect or tail component logs | `task logs -- <litellm\|temporal\|phoenix\|postgres\|ollama\|cnpg> [-f] [--tail=N]` |
-| Check the cluster | `task doctor -- --only cluster` (`./tests/smoke/cluster.sh --lifecycle` also tests down and up) |
+| Check the cluster | `task doctor -- --only cluster` (`./infra/smoke/cluster.sh --lifecycle` also tests down and up) |
 | Check PostgreSQL | `task doctor -- --only postgres` |
 | Check LiteLLM & models | `task doctor -- --only litellm` |
 | Check Temporal & sample workflow | `task doctor -- --only temporal` |
@@ -34,7 +34,7 @@ stateDiagram-v2
   Stopped --> [*]: task clean
 ```
 
-- `task up` is safe to repeat. It creates the cluster from `cluster/k3d-config.yaml` the first time, resumes it later, rewrites the project kubeconfig `.kube/config`, and waits until the node, CoreDNS, Traefik on port 8080 and the pod route to Ollama are ready. A fresh cluster takes about 50 seconds; a resume about 90, most of it waiting for CoreDNS to pick up `host.k3d.internal`.
+- `task up` is safe to repeat. It creates the cluster from `infra/k3d/config.yaml` the first time, resumes it later, rewrites the project kubeconfig `.kube/config`, and waits until the node, CoreDNS, Traefik on port 8080 and the pod route to Ollama are ready. A fresh cluster takes about 50 seconds; a resume about 90, most of it waiting for CoreDNS to pick up `host.k3d.internal`.
 - `task down` stops the cluster and unloads Ollama models. Volumes stay, so databases survive.
 - `task clean` asks first, then deletes the cluster, `.kube/config` and the local Terraform state. Every database is lost.
 - Every script hashes your own kubeconfig before and after k3d runs and fails if it changed. k3d is configured never to write it.
@@ -121,8 +121,8 @@ Check these before debugging from scratch.
 - **Docker Desktop's "system" proxy and the macOS PAC proxy are harmless.** In-cluster image pulls work through them.
 - **Model sizes.** `gemma4:e4b` is 9.5 GB on disk (larger than its name suggests) and `gemma4:12b` 7.6 GB. Do not add models above about 10 GB while the cluster runs.
 - **`gemma4` models use thinking tokens by default.** With `max_tokens: 16`, `gemma4:12b` and `gemma4:e4b` spend all 16 tokens in `thinking` and return an empty `content`. Completion probes should pass `max_tokens: 128` (or check `reasoning_content` / disable thinking).
-- **Temporal chart SQL setup and host gRPC.** Because CloudNativePG creates `temporal` and `temporal_visibility` owned by the non-superuser `temporal` role with strict `pg_hba` isolation, both SQL datastores in `terraform/modules/temporal/values.yaml.tftpl` must set `createDatabase: false` so `temporal-sql-tool` skips connecting to the admin `postgres` DB. `server.frontend.service.type: LoadBalancer` exposes `temporal-frontend:7233` directly to `localhost:7233` on the Mac via k3s ServiceLB (`127.0.0.1:7233:7233` in `cluster/k3d-config.yaml`). Raw HTTP/2 gRPC calls to `localhost:7233` require a `grpc-timeout` header (e.g. `grpc-timeout: 15S`).
-- **Setup Jobs expire via `ttlSecondsAfterFinished`.** LiteLLM's migration and virtual-key bootstrap Jobs (`ttlSecondsAfterFinished: 300` and `600`) and Temporal's schema and namespace setup Jobs (`schema.ttlSecondsAfterFinished: 86400`, 24h) are garbage-collected by Kubernetes once their TTL elapses. `scripts/terraform.sh` and `tests/smoke/temporal.sh` treat TTL-reaped Jobs as completed when the live service and `default` namespace are healthy, while still failing if any present Job fails or does not complete.
+- **Temporal chart SQL setup and host gRPC.** Because CloudNativePG creates `temporal` and `temporal_visibility` owned by the non-superuser `temporal` role with strict `pg_hba` isolation, both SQL datastores in `infra/terraform/modules/temporal/values.yaml.tftpl` must set `createDatabase: false` so `temporal-sql-tool` skips connecting to the admin `postgres` DB. `server.frontend.service.type: LoadBalancer` exposes `temporal-frontend:7233` directly to `localhost:7233` on the Mac via k3s ServiceLB (`127.0.0.1:7233:7233` in `infra/k3d/config.yaml`). Raw HTTP/2 gRPC calls to `localhost:7233` require a `grpc-timeout` header (e.g. `grpc-timeout: 15S`).
+- **Setup Jobs expire via `ttlSecondsAfterFinished`.** LiteLLM's migration and virtual-key bootstrap Jobs (`ttlSecondsAfterFinished: 300` and `600`) and Temporal's schema and namespace setup Jobs (`schema.ttlSecondsAfterFinished: 86400`, 24h) are garbage-collected by Kubernetes once their TTL elapses. `scripts/terraform.sh` and `infra/smoke/temporal.sh` treat TTL-reaped Jobs as completed when the live service and `default` namespace are healthy, while still failing if any present Job fails or does not complete.
 
 ## A secret leaked
 

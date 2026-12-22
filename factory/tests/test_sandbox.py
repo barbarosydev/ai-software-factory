@@ -4,7 +4,7 @@ import pathlib
 
 import pytest
 
-from factory.site.sandbox import MAX_READ_BYTES, SiteSandbox, site_dir_for_worktree
+from factory.sites.sandbox import MAX_READ_BYTES, SiteSandbox, site_dir_for_worktree
 
 
 def test_site_sandbox_blocks_escapes_symlinks_and_bad_extensions(tmp_path: pathlib.Path) -> None:

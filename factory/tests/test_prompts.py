@@ -8,13 +8,13 @@ from typing import get_args
 
 import pytest
 
-from factory.prompts import PromptName, load_prompt
+from factory.agents import AgentName, load_prompt
 
 PROJECT = Path(__file__).parents[1]
 
 
-@pytest.mark.parametrize("name", get_args(PromptName))
-def test_prompt_loads(name: PromptName) -> None:
+@pytest.mark.parametrize("name", get_args(AgentName))
+def test_prompt_loads(name: AgentName) -> None:
     assert load_prompt(name).startswith("You are the ")
 
 
@@ -32,5 +32,5 @@ def test_built_wheel_contains_every_prompt(tmp_path: Path) -> None:
     )
     (wheel,) = tmp_path.glob("*.whl")
     names = zipfile.ZipFile(wheel).namelist()
-    for name in get_args(PromptName):
-        assert f"factory/prompts/{name}.md" in names
+    for name in get_args(AgentName):
+        assert f"factory/agents/{name}/prompt.md" in names

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lint everything: Terraform format, validate and tflint; shellcheck; ruff; mypy; JSON and YAML syntax;
-# the Conftest policies in policy/; links and paths in the docs.
+# the Conftest policies in infra/policy/; links and paths in the docs.
 # Usage: scripts/lint.sh
 # Exit code: 0 when every linter passes, 1 otherwise. Never changes a tracked file.
 set -euo pipefail
@@ -34,26 +34,26 @@ lockfile_platforms() {
     /^[[:space:]]*"zh:/ { zh++ }
     END { finish(); if (prov == "") { print "no provider blocks found"; bad = 1 } exit bad }
   ' "$1" >&2 || {
-    echo "fix: terraform -chdir=terraform/environments/local providers lock -platform=darwin_arm64 -platform=linux_amd64 -platform=linux_arm64" >&2
+    echo "fix: terraform -chdir=infra/terraform/environments/local providers lock -platform=darwin_arm64 -platform=linux_amd64 -platform=linux_arm64" >&2
     return 1
   }
 }
 
 # --- Terraform -------------------------------------------------------------
 
-tf_files="$(find terraform -name '*.tf' -not -path '*/.terraform/*' 2>/dev/null | head -n1 || true)" # no .tf files is fine
+tf_files="$(find infra/terraform -name '*.tf' -not -path '*/.terraform/*' 2>/dev/null | head -n1 || true)" # no .tf files is fine
 if [[ -z "$tf_files" ]]; then
   info "no Terraform files yet, skipping Terraform checks"
 else
   require_cmd terraform tflint
-  run "terraform fmt" terraform fmt -check -recursive -diff terraform
+  run "terraform fmt" terraform fmt -check -recursive -diff infra/terraform
 
   # mise.toml is the one pin for the Terraform CLI; required_version must agree with it.
   # shellcheck disable=SC2317,SC2329  # called through run
   terraform_pin_matches() {
     local pin bad
     pin="$(sed -n 's/^terraform[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' mise.toml)"
-    bad="$(grep -rL --include=versions.tf "required_version = \"= $pin\"" terraform/environments terraform/modules || true)" # no mismatch: empty
+    bad="$(grep -rL --include=versions.tf "required_version = \"= $pin\"" infra/terraform/environments infra/terraform/modules || true)" # no mismatch: empty
     [[ -n "$pin" && -z "$bad" ]] || {
       echo "required_version differs from the terraform pin ($pin) in mise.toml: $bad" >&2
       return 1
@@ -61,7 +61,7 @@ else
   }
   run "terraform required_version matches mise.toml" terraform_pin_matches
 
-  for env_dir in terraform/environments/*/; do
+  for env_dir in infra/terraform/environments/*/; do
     [[ -n "$(find "$env_dir" -maxdepth 1 -name '*.tf' | head -n1)" ]] || continue
     run "terraform validate ${env_dir%/}" bash -c \
       "terraform -chdir='$env_dir' init -backend=false -input=false >/dev/null && terraform -chdir='$env_dir' validate -no-color"
@@ -72,10 +72,10 @@ else
   done
 
   run "tflint init" tflint --init --config "$REPO_ROOT/.tflint.hcl"
-  run "tflint" tflint --recursive --chdir terraform --config "$REPO_ROOT/.tflint.hcl"
+  run "tflint" tflint --recursive --chdir infra/terraform --config "$REPO_ROOT/.tflint.hcl"
 
   if command -v terraform-docs >/dev/null 2>&1; then
-    for tf_dir in terraform/environments/*/ terraform/modules/*/; do
+    for tf_dir in infra/terraform/environments/*/ infra/terraform/modules/*/; do
       [[ -n "$(find "$tf_dir" -maxdepth 1 -name '*.tf' | head -n1)" ]] || continue
       run "terraform-docs ${tf_dir%/}" terraform-docs markdown table --output-file README.md --output-mode inject --output-check "${tf_dir%/}"
     done
@@ -86,7 +86,7 @@ else
   # Module tests: mock providers, plan only; no cluster, Docker or state.
   # init writes a lock file into the module; remove it, because lock files belong to
   # environments only and terraform-docs would print its versions into the README.
-  for mod_dir in terraform/modules/*/; do
+  for mod_dir in infra/terraform/modules/*/; do
     [[ -d "${mod_dir}tests" ]] || continue
     run "terraform test ${mod_dir%/}" bash -c \
       "terraform -chdir='$mod_dir' init -backend=false -input=false >/dev/null && terraform -chdir='$mod_dir' test -no-color >/dev/null"
@@ -132,7 +132,7 @@ while IFS= read -r f; do
   [[ -n "$f" ]] && run "yaml $f" yaml_ok "$f"
 done <<<"$(tracked '*.yml' '*.yaml')"
 
-# --- Policies (policy/README.md) -------------------------------------------
+# --- Policies (infra/policy/README.md) -------------------------------------------
 # Conftest turns the hard rules into checks. Each namespace runs only against
 # its own files; the .tf globs never match state or the module test folders.
 
@@ -141,18 +141,18 @@ require_cmd conftest
 # shellcheck disable=SC2317,SC2329  # called through run
 ct() {
   local out
-  out="$(conftest test --no-color --policy policy "$@" 2>&1)" || {
+  out="$(conftest test --no-color --policy infra/policy "$@" 2>&1)" || {
     echo "$out" >&2
     return 1
   }
 }
-run "conftest verify (policy unit tests)" conftest verify --no-color --policy policy
+run "conftest verify (policy unit tests)" conftest verify --no-color --policy infra/policy
 # shellcheck disable=SC2046  # file lists are split on purpose
 run "policy: write-only secrets, helm release contract" ct --namespace terraform.secrets --namespace terraform.helm \
-  $(tracked 'terraform/modules/*/*.tf' 'terraform/environments/*/*.tf' | grep -v '/tests/')
-run "policy: providers use the project kubeconfig" ct --namespace terraform.providers terraform/environments/local/providers.tf
-run "policy: images pinned by digest" ct --namespace images terraform/environments/local/variables.tf cluster/k3d-config.yaml .mcp.json
-run "policy: k3d binds to loopback only" ct --namespace k3d cluster/k3d-config.yaml
+  $(tracked 'infra/terraform/modules/*/*.tf' 'infra/terraform/environments/*/*.tf' | grep -v '/tests/')
+run "policy: providers use the project kubeconfig" ct --namespace terraform.providers infra/terraform/environments/local/providers.tf
+run "policy: images pinned by digest" ct --namespace images infra/terraform/modules/platform/variables.tf infra/k3d/config.yaml .mcp.json
+run "policy: k3d binds to loopback only" ct --namespace k3d infra/k3d/config.yaml
 # shellcheck disable=SC2046
 run "policy: workflows have a read-only token, actions pinned by SHA" ct --namespace github $(tracked '.github/workflows/*.yml')
 run "policy: Claude Code deny rules and guard hooks" ct --namespace claude .claude/settings.json

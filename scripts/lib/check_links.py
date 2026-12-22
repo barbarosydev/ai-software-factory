@@ -24,7 +24,7 @@ import re
 import subprocess
 import sys
 
-KNOWN_FOLDERS = ("docs/", "factory/", "scripts/", "tests/", "terraform/", "cluster/", ".claude/", "policy/", ".github/")
+KNOWN_FOLDERS = ("docs/", "factory/", "infra/", "scripts/", ".claude/", ".github/")
 SKIPPED_SCHEMES = ("http:", "https:", "mailto:")
 PLACEHOLDER_CHARS = "*<{$"
 

@@ -12,7 +12,7 @@
 
 Every commit and Pull Request is gated by `task ci` (`scripts/ci.sh`):
 
-1. **Conftest (OPA Rego) Policies** (`policy/`): Enforces write-only secrets, SHA-pinned container images (`@sha256:`), loopback-only k3d port bindings (`127.0.0.1`), read-only GitHub Actions tokens with commit-SHA-pinned actions, and Claude Code deny rules/hooks.
+1. **Conftest (OPA Rego) Policies** (`infra/policy/`): Enforces write-only secrets, SHA-pinned container images (`@sha256:`), loopback-only k3d port bindings (`127.0.0.1`), read-only GitHub Actions tokens with commit-SHA-pinned actions, and Claude Code deny rules/hooks.
 2. **Terraform State Secret Scan** (`task state:check` / `scripts/state-check.sh`): Verifies `terraform.tfstate` holds zero secret values.
 3. **Secret Scanning** (`gitleaks`): Scans staged changes in `pre-commit` and full git history in CI.
 

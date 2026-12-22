@@ -10,7 +10,7 @@ flowchart LR
       wf["Temporal workflow"] --> pm["PM agent"] --> dev["Developer agent"] --> checks["Browser checks"] --> rev["Reviewer agent"]
       checks -- "fix, up to 3 attempts" --> dev
     end
-    subgraph k8s["Kubernetes (terraform/)"]
+    subgraph k8s["Kubernetes (infra/)"]
       temporal["Temporal"]
       litellm["LiteLLM"]
       phoenix["Arize Phoenix"]
@@ -38,10 +38,10 @@ The factory is being rebuilt here as one Python application. The first version, 
 
 | Topic | Where |
 | --- | --- |
-| Terraform | Six modules with their own tests ([terraform/modules/](terraform/modules/)), write-only secrets that never reach state, providers locked for three platforms |
-| Kubernetes | Default-deny [network policies](terraform/modules/network-policies/README.md), PostgreSQL run by an operator with one login per service, images pinned by digest |
-| Python | Pydantic [contracts](factory/src/factory/contracts.py), a [file jail](factory/src/factory/site/sandbox.py) for the agents, strict mypy |
-| Policy as code | [Conftest rules](policy/README.md) that turn the written rules into checks |
+| Terraform | Modules with their own tests, combined by one [platform module](infra/terraform/modules/platform/README.md) that every environment calls, write-only secrets that never reach state, providers locked for three platforms |
+| Kubernetes | Default-deny [network policies](infra/terraform/modules/network-policies/README.md), PostgreSQL run by an operator with one login per service, images pinned by digest |
+| Python | Pydantic [contracts](factory/src/factory/contracts.py), a [file jail](factory/src/factory/sites/sandbox.py) for the agents, strict mypy |
+| Policy as code | [Conftest rules](infra/policy/README.md) that turn the written rules into checks |
 | Operations | `task doctor` checks the whole stack end to end; [runbook](docs/runbook.md) |
 
 ## Getting started
@@ -70,13 +70,14 @@ This cluster uses the same ports as the one from `ai-factory-infra`, so run only
 
 | Path | What it holds |
 | --- | --- |
-| `factory/` | The Python application |
-| `terraform/`, `cluster/` | The platform: modules, the local environment, the k3d config |
-| `scripts/`, [Taskfile.yml](Taskfile.yml) | One script per task |
-| `tests/` | Tests for scripts and hooks, and smoke tests for the live stack |
-| `policy/` | Conftest rules |
+| `factory/` | The Python application. `src/factory/agents/` has one folder per agent, with its prompt; `src/factory/sites/` has the file jail and the site checks |
+| `infra/terraform/` | `modules/` with one module per service and `platform` that combines them; `environments/` with one folder per environment |
+| `infra/k3d/`, `infra/policy/`, `infra/smoke/` | The local cluster, the Conftest rules, and the checks against the live stack |
+| `scripts/`, [Taskfile.yml](Taskfile.yml) | One script per task, with their tests |
 | `docs/` | [Architecture](docs/architecture.md), [runbook](docs/runbook.md), [secrets](docs/secrets.md), [decisions](docs/adr/README.md) |
 | `.claude/`, [AGENTS.md](AGENTS.md) | Rules, hooks and review roles for coding agents |
+
+The reasons are in [ADR 0005](docs/adr/0005-repo-structure.md).
 
 ## Checks
 

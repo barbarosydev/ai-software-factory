@@ -20,7 +20,7 @@ fi
 
 [[ -f "$KUBECONFIG" ]] || die "project kubeconfig not found at $KUBECONFIG: run task up first"
 
-tf_dir="$REPO_ROOT/terraform/environments/local"
+tf_dir="$REPO_ROOT/infra/terraform/environments/local"
 
 info "initializing Terraform in ${tf_dir#"$REPO_ROOT"/}"
 # State and kubeconfig live in STACK_HOME (the main checkout), also when this runs

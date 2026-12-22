@@ -9,8 +9,8 @@ All credentials in `ai-software-factory` are generated via `ephemeral "random_pa
 
 ## 1. Rotate PostgreSQL role passwords (`temporal`, `litellm`, & `phoenix`)
 
-1. Edit `variable "password_version"` default in `terraform/modules/postgres/variables.tf` (or pass `password_version` from `terraform/environments/local/main.tf`), incrementing the integer by `1`.
-2. Run `task lint` and `task plan`: confirm only `module.postgres.kubernetes_secret_v1.db_user["litellm"]`, `module.postgres.kubernetes_secret_v1.db_user["temporal"]`, and `module.postgres.kubernetes_secret_v1.db_user["phoenix"]` show `~ data_wo_revision` updates.
+1. Edit `variable "password_version"` default in `infra/terraform/modules/postgres/variables.tf` (or pass `password_version` from `infra/terraform/modules/platform/main.tf`), incrementing the integer by `1`.
+2. Run `task lint` and `task plan`: confirm only `module.platform.module.postgres.kubernetes_secret_v1.db_user["litellm"]`, `module.platform.module.postgres.kubernetes_secret_v1.db_user["temporal"]`, and `module.platform.module.postgres.kubernetes_secret_v1.db_user["phoenix"]` show `~ data_wo_revision` updates.
 3. Ask before running `task apply`.
 4. After `task apply`:
    - CloudNativePG automatically reconciles the new password into PostgreSQL because the Secrets carry label `"cnpg.io/reload" = "true"`.
@@ -21,7 +21,7 @@ All credentials in `ai-software-factory` are generated via `ephemeral "random_pa
 
 ## 2. Rotate LiteLLM master key and agent virtual keys (`pm-agent`, `dev-agent`, `review-agent`)
 
-1. Increment `variable "secret_version"` default in `terraform/modules/litellm/variables.tf` (e.g. `1` -> `2`).
+1. Increment `variable "secret_version"` default in `infra/terraform/modules/litellm/variables.tf` (e.g. `1` -> `2`).
 2. Run `task lint` and `task plan`:
    - `kubernetes_secret_v1.master_key` and `kubernetes_secret_v1.agent_key[*]` update `data_wo_revision`.
    - `helm_release.litellm` updates the bootstrap Job name (`litellm-bootstrap-keys-v<N>-<bootstrap_hash>`) so Kubernetes runs a fresh Job that rotates each agent's virtual key via `/key/update` (or `/key/generate`).
