@@ -199,20 +199,24 @@ def test_new_site_never_takes_the_folder_of_another(
     assert "'cafe-luna' is taken" in script.prompts("pm-agent")[1]
 
 
-def test_change_keeps_the_folder_and_shows_the_agents_the_site(
-    run: Run, spec: WebsiteSpecification, content: SiteContent
+def test_change_keeps_the_folder_and_every_text_that_was_not_sent(
+    run: Run, settings: Settings, spec: WebsiteSpecification, content: SiteContent
 ) -> None:
     renamed = spec.model_copy(update={"site_slug": "cafe-luna-new"})
+    last = content.sections[-1].model_copy(update={"paragraphs": ["Closed on holidays"]})
     script = Script(
         checks=[PASSED],
         pm_agent=[PMDecisionOutput(status="ready", spec=renamed)],
-        dev_agent=[content],
+        dev_agent=[SiteContent(sections=[last])],
         review_agent=[Review(summary="A calm page", findings=[])],
     )
-    current = CurrentSite(spec_json='{"tagline": "Since 1987"}', text="Weserstraße 5")
+    current = CurrentSite(spec=spec, content=content)
     request = REQUEST.model_copy(update={"target_slug": "cafe-luna", "current_site": current})
     result, _ = run(script, request)
     assert result.decision.spec and result.decision.spec.operation == "modify"
     assert result.site_dir.endswith("sites/cafe-luna")
-    assert "Since 1987" in script.prompts("pm-agent")[0]
-    assert "Weserstraße 5" in script.prompts("dev-agent")[0]
+    for route in ("pm-agent", "dev-agent"):
+        assert "Lemon cake" in script.prompts(route)[0]
+
+    stored = (settings.builds_dir / result.site_dir / "content.json").read_text(encoding="utf-8")
+    assert SiteContent.model_validate_json(stored).sections == [*content.sections[:-1], last]

@@ -5,22 +5,21 @@ Write the content of the website for this customer:
 This is the specification:
 
 {{ task.spec.model_dump_json(indent=2) | untrusted("specification") }}
-{% if task.request.current_site %}
+{% if task.content.sections %}
 
-The site is online already. Its text is below. Keep the wording and every fact, and change only what the customer asked for:
+This is the current content of the page:
 
-{{ task.request.current_site.text | untrusted("current_page") }}
-{% endif %}
-{% if task.content %}
+{{ task.content.model_dump_json() | untrusted("current_content") }}
 
-This is the current content:
-
-```json
-{{ task.content.model_dump_json(indent=2) }}
-```
-
-A check of the finished page found these problems. Fix them, keep the rest, and send the complete content again:
+{% if task.findings %}
+A check of the finished page found these problems:
 {% for finding in task.findings %}
 - {{ finding }}
 {% endfor %}
+
+Send only the sections in which you fix them.
+{% else %}
+Send only the sections that the request changes. Inside them, copy every text that stays, word for word.
+{% endif %}
+Every section that you do not send stays exactly as it is.
 {% endif %}

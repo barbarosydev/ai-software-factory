@@ -20,34 +20,6 @@ def validate_site_slug(slug: str) -> str:
     return slug
 
 
-class CurrentSite(BaseModel):
-    """A site as it is on the main branch, before a change."""
-
-    spec_json: str
-    text: str = Field(description="What a visitor reads on the page")
-
-
-class CustomerRequest(BaseModel):
-    """What a customer wants: a new site, or a change to one that exists."""
-
-    title: str
-    body: str
-    replies: list[str] = Field(default_factory=list, description="Answers to our questions")
-    target_slug: str = Field(default="", description="The folder the customer asked for")
-    existing_sites: list[str] = Field(default_factory=list)
-    current_site: CurrentSite | None = None
-
-    @property
-    def text(self) -> str:
-        """Everything the customer wrote."""
-        return "\n\n".join([self.title, self.body, *self.replies])
-
-    @property
-    def known_facts(self) -> str:
-        """Every text that contact data may be taken from."""
-        return self.text + (self.current_site.text if self.current_site else "")
-
-
 # Each one is an SVG file in sites/template/icons/.
 Icon = Literal[
     "art",
@@ -192,13 +164,50 @@ class SiteContent(BaseModel):
     def section(self, section_id: str) -> SectionContent:
         return next(section for section in self.sections if section.id == section_id)
 
+    def texts(self) -> list[str]:
+        return [text for section in self.sections for text in section.texts()]
+
+
+class CurrentSite(BaseModel):
+    """A site as it is on the main branch, before a change."""
+
+    spec: WebsiteSpecification
+    content: SiteContent
+
+
+class CustomerRequest(BaseModel):
+    """What a customer wants: a new site, or a change to one that exists."""
+
+    title: str
+    body: str
+    replies: list[str] = Field(default_factory=list, description="Answers to our questions")
+    target_slug: str = Field(default="", description="The folder the customer asked for")
+    existing_sites: list[str] = Field(default_factory=list)
+    current_site: CurrentSite | None = None
+
+    @property
+    def text(self) -> str:
+        """Everything the customer wrote."""
+        return "\n\n".join([self.title, self.body, *self.replies])
+
+    @property
+    def known_facts(self) -> str:
+        """Every text that contact data may be taken from."""
+        return "\n".join(
+            [self.text, *(self.current_site.content.texts() if self.current_site else [])]
+        )
+
 
 class DeveloperTask(BaseModel):
-    """What the developer agent works from. On a repair it holds the last content and findings."""
+    """What the developer agent works from.
+
+    The content is empty for a new site, the page that is online for a change, and the last
+    version for a repair. Findings are what the browser checks said about that version.
+    """
 
     request: CustomerRequest
     spec: WebsiteSpecification
-    content: SiteContent | None = None
+    content: SiteContent = SiteContent(sections=[])
     findings: list[str] = Field(default_factory=list)
 
 

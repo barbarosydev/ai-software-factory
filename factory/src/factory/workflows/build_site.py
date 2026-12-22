@@ -47,6 +47,8 @@ class BuildSite(PydanticAIWorkflow):
             site_dir=f"{build_id}/sites/{decision.spec.site_slug}",
         )
         task = DeveloperTask(request=request, spec=decision.spec)
+        if request.current_site:
+            task.content = request.current_site.content
         for attempt in range(1, MAX_ATTEMPTS + 1):
             result.attempts = attempt
             try:

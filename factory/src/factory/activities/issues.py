@@ -3,13 +3,18 @@
 import base64
 from typing import Any
 
-from bs4 import BeautifulSoup
 from temporalio import activity
 from temporalio.exceptions import ApplicationError
 
 from factory.activities.github import call
 from factory.activities.issue_form import chosen_text, is_change, target_slug
-from factory.contracts import CurrentSite, CustomerRequest, IssueUpdate
+from factory.contracts import (
+    CurrentSite,
+    CustomerRequest,
+    IssueUpdate,
+    SiteContent,
+    WebsiteSpecification,
+)
 from factory.settings import get_github_settings
 
 LABEL_PREFIX = "factory:"
@@ -64,9 +69,15 @@ async def _site_names() -> list[str]:
 
 
 async def _current_site(slug: str) -> CurrentSite:
-    page = BeautifulSoup(await _read_file(f"sites/{slug}/index.html"), "html.parser")
-    text = (page.main or page).get_text("\n", strip=True)
-    return CurrentSite(spec_json=await _read_file(f"sites/{slug}/spec.json"), text=text)
+    folder = f"sites/{slug}"
+    if "content.json" not in [item["name"] for item in await call("GET", f"contents/{folder}")]:
+        raise ApplicationError(
+            f"{folder} has no content.json, so its texts cannot be changed", non_retryable=True
+        )
+    return CurrentSite(
+        spec=WebsiteSpecification.model_validate_json(await _read_file(f"{folder}/spec.json")),
+        content=SiteContent.model_validate_json(await _read_file(f"{folder}/content.json")),
+    )
 
 
 @activity.defn

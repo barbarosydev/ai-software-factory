@@ -5,9 +5,9 @@ Decide on this customer request:
 
 It changes the site `{{ request.target_slug }}`, which is online with this specification:
 
-{{ request.current_site.spec_json | untrusted("current_specification") }}
+{{ request.current_site.spec.model_dump_json() | untrusted("current_specification") }}
 
-A visitor reads this on it:
+These are its texts:
 
-{{ request.current_site.text | untrusted("current_page") }}
+{{ request.current_site.content.model_dump_json() | untrusted("current_content") }}
 {% endif %}

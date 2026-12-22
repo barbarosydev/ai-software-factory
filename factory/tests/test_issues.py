@@ -21,6 +21,7 @@ from factory.contracts import (
     PMDecisionOutput,
     PullRequestTask,
     Review,
+    SiteContent,
     WebsiteSpecification,
 )
 from factory.settings import Settings
@@ -44,7 +45,7 @@ CHANGE = "### Target Site Slug\n\ncafe-luna\n\n### Requested Changes\n\nOpen on 
 class FakeGitHub:
     """Answers the requests of the factory and remembers what it changed."""
 
-    def __init__(self) -> None:
+    def __init__(self, spec: WebsiteSpecification, content: SiteContent) -> None:
         self.labels = ["bug", "factory:ready"]
         self.author = "barbarosydev"
         self.body = NEW_SITE
@@ -52,8 +53,8 @@ class FakeGitHub:
         self.branch_exists = False
         self.open_pull_requests: list[dict[str, Any]] = []
         self.files = {
-            "sites/cafe-luna/index.html": "<header>Menu</header><main><h1>Luna</h1></main>",
-            "sites/cafe-luna/spec.json": '{"site_slug": "cafe-luna"}',
+            "sites/cafe-luna/spec.json": spec.model_dump_json(),
+            "sites/cafe-luna/content.json": content.model_dump_json(),
         }
         self.changes: list[tuple[str, str, Any]] = []
 
@@ -86,6 +87,8 @@ class FakeGitHub:
             return [{"user": {"login": login}, "body": body} for login, body in self.comments]
         if path == "contents/sites":
             return [{"type": "dir", "name": name} for name in ("_template", "cafe-luna")]
+        if path == "contents/sites/cafe-luna":
+            return [{"type": "file", "name": file.rpartition("/")[2]} for file in self.files]
         if path.startswith("contents/"):
             text = self.files[path.removeprefix("contents/")]
             return {"type": "file", "content": base64.b64encode(text.encode()).decode()}
@@ -102,10 +105,15 @@ class FakeGitHub:
 
 
 @pytest.fixture
-def fake_github(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeGitHub]:
+def fake_github(
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    spec: WebsiteSpecification,
+    content: SiteContent,
+) -> Iterator[FakeGitHub]:
     for name, value in {"APP_ID": "1", "INSTALLATION_ID": "2", "PRIVATE_KEY": "unused"}.items():
         monkeypatch.setenv(f"FACTORY_GITHUB_{name}", value)
-    fake = FakeGitHub()
+    fake = FakeGitHub(spec, content)
     client = GitHub("token", async_transport=httpx2.MockTransport(fake), http_cache=False)
     monkeypatch.setattr(github, "get_client", lambda: client)
     yield fake
@@ -146,12 +154,21 @@ def test_new_site_request_has_the_replies_of_the_requester(fake_github: FakeGitH
     assert request.current_site is None
 
 
-def test_change_request_has_the_site_as_it_is_on_main(fake_github: FakeGitHub) -> None:
+def test_change_request_has_the_site_as_it_is_on_main(
+    fake_github: FakeGitHub, spec: WebsiteSpecification, content: SiteContent
+) -> None:
     fake_github.body = CHANGE
     request = asyncio.run(issues.read_request(7))
     assert request and request.current_site
     assert request.target_slug == "cafe-luna"
-    assert request.current_site.text == "Luna"
+    assert (request.current_site.spec, request.current_site.content) == (spec, content)
+
+
+def test_change_of_a_site_without_texts_is_an_error(fake_github: FakeGitHub) -> None:
+    fake_github.body = CHANGE
+    del fake_github.files["sites/cafe-luna/content.json"]
+    with pytest.raises(Exception, match=r"has no content\.json"):
+        asyncio.run(issues.read_request(7))
 
 
 def test_change_of_an_unknown_site_is_an_error(fake_github: FakeGitHub) -> None:

@@ -30,7 +30,7 @@ Make reasonable low-risk UX and copy decisions yourself:
 - `navigation`: one or two words for each section except the first, linking to `#` and its id.
 
 ## When the Request Changes an Existing Site
-The new specification replaces the old one, so it has to be complete. Keep everything the customer did not ask to change: the name, the title, the colors, the sections with their `id` and order, and every fact on the page. Put the facts of the current page into the `purpose` of their sections.
+The new specification replaces the old one, so it has to be complete. Copy everything the customer did not ask to change: the name, the title, the colors, the headings, the `purpose` of each section, and the sections with their `id` and order. The page keeps its current texts. In the `purpose` of a section that changes, add what is new, with every fact the customer gave. Add a section only when the change fits into none of the current ones.
 
 ## Your answer
 
