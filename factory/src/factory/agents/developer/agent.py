@@ -9,6 +9,7 @@ from factory.sites.structure import check_site_structure
 
 TASK = load_task("developer")
 
+# At a low temperature the model repeats itself in long answers until it hits the token limit.
 developer_agent = Agent(
     "dev-agent",
     name="developer",
@@ -16,7 +17,7 @@ developer_agent = Agent(
     output_type=NativeOutput(SiteBundle),
     instructions=load_prompt("developer"),
     retries=3,
-    model_settings=direct_answer(temperature=0.1, max_tokens=16384),
+    model_settings=direct_answer(temperature=1.0, max_tokens=12288),
     capabilities=durable_route(),
 )
 

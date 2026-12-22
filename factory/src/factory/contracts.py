@@ -179,3 +179,4 @@ class BuildResult(BaseModel):
     site_dir: str = ""
     checks: CheckReport | None = None
     review: Review | None = None
+    developer_error: str = Field(default="", description="Why the last answer was unusable")

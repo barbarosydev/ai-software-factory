@@ -7,6 +7,7 @@ from temporalio.common import RetryPolicy
 
 with workflow.unsafe.imports_passed_through():
     from pydantic_ai.durable_exec.temporal import PydanticAIWorkflow
+    from pydantic_ai.exceptions import UnexpectedModelBehavior
 
     from factory.activities.site import check_site, review_site
     from factory.agents.developer.agent import developer_agent, developer_task
@@ -46,7 +47,12 @@ class BuildSite(PydanticAIWorkflow):
         task = DeveloperTask(spec=decision.spec)
         for attempt in range(1, MAX_ATTEMPTS + 1):
             result.attempts = attempt
-            bundle = (await developer_agent.run(developer_task(task), deps=task)).output
+            try:
+                bundle = (await developer_agent.run(developer_task(task), deps=task)).output
+            except UnexpectedModelBehavior as error:  # cut off or never valid: start afresh
+                result.developer_error = str(error)
+                continue
+            result.developer_error = ""
             task.files |= bundle.files()
             draft = SiteDraft(build_id=build_id, spec=task.spec, files=task.files)
 

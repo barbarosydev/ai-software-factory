@@ -2,7 +2,7 @@
 
 import asyncio
 import shutil
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 
 import pytest
@@ -31,20 +31,24 @@ from factory.workflows.build_site import BuildSite
 
 ISSUE = CustomerIssueInput(issue_number=0, issue_title="Café", issue_body="A page for my café")
 PASSED = CheckReport(passed=["gate-01"])
+CUT_OFF = None  # in place of an answer: the model stops in the middle of it
 
 
 class Script:
     """The answers of every model and of the browser checks, in the order they are given."""
 
-    def __init__(self, checks: list[CheckReport], **routes: list[BaseModel]) -> None:
+    def __init__(self, checks: list[CheckReport], **routes: Sequence[BaseModel | None]) -> None:
         self.checks = checks
-        self.answers = {name.replace("_", "-"): answers for name, answers in routes.items()}
+        self.answers = {name.replace("_", "-"): list(answers) for name, answers in routes.items()}
         self.requests: list[tuple[str, list[ModelMessage]]] = []
 
     def model(self, route: str) -> Model:
         def answer(messages: list[ModelMessage], _: AgentInfo) -> ModelResponse:
             self.requests.append((route, messages))
-            return ModelResponse([TextPart(self.answers[route].pop(0).model_dump_json())])
+            output = self.answers[route].pop(0)
+            if output is None:
+                return ModelResponse([TextPart('{"index_html": "<ht')], finish_reason="length")
+            return ModelResponse([TextPart(output.model_dump_json())])
 
         return FunctionModel(answer, model_name=route)
 
@@ -144,6 +148,20 @@ def test_build_stops_after_three_attempts(
     result, _ = run(script)
     assert (result.status, result.attempts) == ("failed", 3)
     assert result.review is None
+
+
+def test_answer_that_is_cut_off_costs_one_round(
+    run: Run, spec: WebsiteSpecification, bundle: SiteBundle
+) -> None:
+    script = Script(
+        checks=[PASSED],
+        pm_agent=[PMDecisionOutput(status="ready", spec=spec)],
+        dev_agent=[CUT_OFF, bundle],
+        review_agent=[Review(approved=True, summary="A calm page", findings=[])],
+    )
+    result, _ = run(script)
+    assert (result.status, result.attempts) == ("verified", 2)
+    assert result.developer_error == ""
 
 
 def test_unclear_request_returns_the_questions(run: Run) -> None:

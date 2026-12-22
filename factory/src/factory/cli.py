@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 
 from opentelemetry import trace
 from temporalio.client import WorkflowFailureError
+from temporalio.exceptions import ActivityError
 
 from factory.contracts import BuildResult, CustomerIssueInput
 from factory.settings import Settings, get_settings
@@ -63,13 +64,16 @@ def describe(result: BuildResult, settings: Settings) -> str:
     if result.review:
         lines.append(f"Review: {result.review.summary}")
         lines += [f"  - {finding}" for finding in result.review.findings]
-    lines.append(f"Page: {settings.builds_dir / result.site_dir / 'index.html'}")
+    if result.developer_error:
+        lines.append(f"The last answer of the developer was unusable: {result.developer_error}")
+    if result.checks:
+        lines.append(f"Page: {settings.builds_dir / result.site_dir / 'index.html'}")
     return "\n".join(lines)
 
 
 def root_cause(error: BaseException) -> BaseException:
-    """Return the first error of a chain. Temporal wraps it once per layer."""
-    while error.__cause__:
+    """Return the error that ended the build, without the ones Temporal wraps around it."""
+    while isinstance(error, WorkflowFailureError | ActivityError) and error.__cause__:
         error = error.__cause__
     return error
 

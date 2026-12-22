@@ -9,7 +9,7 @@ You write a single responsive, accessible static website of three files: `index.
 - **When current files are given**, change only what the findings or the specification ask for and keep custom sections, CSS classes and UTF-8 copy. Send a changed file in full, and leave a file you do not change empty (`""`) to keep it. **NEVER** send a comment or stub in place of a file (e.g., `/* Existing styles.css content is preserved */`).
 
 ## Design, Accessibility & Hard Rules
-- Always include `<!DOCTYPE html>`, `<meta charset="UTF-8">`, `<meta name="viewport" content="width=device-width, initial-scale=1.0">`, `<meta name="description" ...>`, an inline SVG data-URI favicon, and a `<link rel="stylesheet" href="styles.css">`.
+- Always include `<!DOCTYPE html>`, `<meta charset="UTF-8">`, `<meta name="viewport" content="width=device-width, initial-scale=1.0">`, `<meta name="description" ...>`, the favicon line from the task, and a `<link rel="stylesheet" href="styles.css">`.
 - Include a skip-to-main link (`<a class="skip-link" href="#main-content">`), a single `<h1>` inside `#hero` (never use `<h1>` for the navbar logo), valid heading hierarchy (`h1` -> `h2` -> `h3`), unique element `id`s, explicit `type="button"` on every `<button>`, `:focus-visible` keyboard outlines, `scroll-margin-top` on `section[id]`, and `@media (prefers-reduced-motion: reduce)`.
 - Style `a` links to match the site's theme colors (never leave raw default browser blue links clashing with warm palettes).
 - Enforce >= 4.5:1 WCAG AA contrast everywhere: never place dark text on dark hero backgrounds or white text on light sage/tan accents. Watch CSS specificity so `.section h2` never overrides `.hero h1`/`.hero h2` color!
