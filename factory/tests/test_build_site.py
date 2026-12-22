@@ -32,7 +32,7 @@ from factory.settings import Settings
 from factory.worker import TASK_QUEUE, create_worker
 from factory.workflows.build_site import BuildSite
 
-REQUEST = CustomerRequest(title="Café", body="Call +49 (0)30 1234")
+REQUEST = CustomerRequest(title="Café in Neukölln", body="Call +49 (0)30 1234")
 PASSED = CheckReport(passed=["gate-01"])
 CUT_OFF = None  # in place of an answer: the model stops in the middle of it
 
@@ -199,6 +199,32 @@ def test_new_site_never_takes_the_folder_of_another(
     result, _ = run(script, request)
     assert result.site_dir.endswith("sites/cafe-sol")
     assert "'cafe-luna' is taken" in script.prompts("pm-agent")[1]
+
+
+def test_only_words_that_somebody_wrote_are_required(
+    run: Run, spec: WebsiteSpecification, content: SiteContent
+) -> None:
+    def required(request: CustomerRequest, *answers: BaseModel) -> list[str]:
+        asked = spec.model_copy(deep=True)
+        asked.sections[0].required_keywords += ["StraÎe 5", "Straße 5"]
+        script = Script(
+            checks=[PASSED],
+            pm_agent=[PMDecisionOutput(status="ready", spec=asked)],
+            dev_agent=answers,
+            review_agent=[Review(summary="A calm page", findings=[])],
+        )
+        result, _ = run(script, request)
+        assert result.decision.spec
+        return result.decision.spec.sections[0].required_keywords
+
+    request = REQUEST.model_copy(update={"body": "Neukölln, Straße 5, call +49 (0)30 1234"})
+    written = content.model_copy(deep=True)
+    written.sections[0].paragraphs = ["In Neukölln, Straße 5"]
+    assert required(request, written) == ["Neukölln", "Straße 5"]
+
+    current = CurrentSite(spec=spec, content=content)
+    change = request.model_copy(update={"target_slug": "cafe-luna", "current_site": current})
+    assert required(change, ContentEdit(replace=[], add=[])) == ["Neukölln"]
 
 
 def test_change_edits_the_texts_of_the_site(

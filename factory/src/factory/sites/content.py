@@ -61,9 +61,12 @@ def _check_repeats(sections: list[SectionContent]) -> Iterator[str]:
 
 
 def _check_contact(sections: list[SectionContent], known_facts: str) -> Iterator[str]:
-    """An invented phone number or email address could belong to somebody else."""
+    """Invented or misspelled contact data could belong to somebody else."""
     known = "".join(known_facts.split()).lower()
     for section in sections:
         for contact in (section.phone, section.email):
             if "".join(contact.split()).lower() not in known:
                 yield f"the customer did not give {contact!r}; leave the field empty"
+        for word in section.address.replace(",", " ").split():
+            if word.lower() not in known:
+                yield f"the customer did not write {word!r}; copy the address exactly"

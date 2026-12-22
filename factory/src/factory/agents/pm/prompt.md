@@ -27,12 +27,13 @@ Make reasonable low-risk UX and copy decisions yourself:
 - `sections`: 4 to 6. The first is the top of the page, and its `heading` is the headline of the whole page. The second is what the business offers, because the main button leads there. The page has no photos, so plan no gallery. Every `id` is lowercase kebab-case (`hero`, `about`, `menu`, `hours`, `contact`).
 - `purpose`: an instruction to the copywriter, always in English and starting with a verb such as "Show" or "Tell". Never a sentence for visitors. It has **every fact the customer gave for it**, such as the address, all opening hours or the products. Opening hours, or the date with the start and end time of an event, belong in a section below the first one.
 - `required_keywords`: only names of people, places and products that the customer wrote, spelled the same way. No opening hours, no general words or phrases such as "Contact" or "Free entry". Leave it empty when there are none.
+- `footer_text`: only ©, the year and the business name, without the address.
 - `navigation`: one or two words for each section except the first, linking to `#` and its id.
 
 ## When the Request Changes an Existing Site
 The new specification replaces the old one, so it has to be complete. Copy everything the customer did not ask to change: the name, the title, the colors, the headings, and the sections with their `id`, `purpose` and order. The page keeps its current texts, and an editor changes them as the customer asks. You change only what the specification itself has to say differently:
 - the `theme`, a heading, the `navigation` or the `footer_text`, when the request affects them
-- `required_keywords`: replace those that are no longer true, and add the names of new products
+- `required_keywords`: remove those that are no longer true, and add none
 - a new section, only when the change fits into none of the current ones
 
 ## Your answer
@@ -87,7 +88,7 @@ The new specification replaces the old one, so it has to be complete. Copy every
         "required_keywords": ["Oranienstraße 42"]
       }
     ],
-    "footer_text": "© 2026 Kaffeekultur Berlin · Oranienstraße 42, 10999 Berlin"
+    "footer_text": "© 2026 Kaffeekultur Berlin"
   }
 }
 ```

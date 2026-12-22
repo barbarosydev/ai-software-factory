@@ -37,7 +37,7 @@ def test_everything_is_said_once(spec: WebsiteSpecification, content: SiteConten
     hours.rows = [Row(label="15:00", value="Cake")]
     hours.address = "Weserstraße 5"
     hours.paragraphs = ["Visit us at Weserstraße 5."]
-    assert check_content(content, spec, REQUEST) == [
+    assert check_content(content, spec, REQUEST + " Weserstraße 5") == [
         "'Cake' is on the page 3 times; keep it in one place",
         "section 'hours' repeats 'Weserstraße 5'; keep it only in its own field",
     ]
@@ -46,6 +46,16 @@ def test_everything_is_said_once(spec: WebsiteSpecification, content: SiteConten
 def test_missing_section_is_named(spec: WebsiteSpecification, content: SiteContent) -> None:
     del content.sections[1]
     assert missing_sections(content, spec) == ["menu"]
+
+
+def test_address_has_only_words_of_the_customer(
+    spec: WebsiteSpecification, content: SiteContent
+) -> None:
+    content.sections[2].address = "Weserstrae 5, Berlin"
+    request = REQUEST + " Weserstraße 5 in Berlin"
+    assert check_content(content, spec, request) == [
+        "the customer did not write 'Weserstrae'; copy the address exactly"
+    ]
 
 
 def test_blank_field_counts_as_empty(spec: WebsiteSpecification, content: SiteContent) -> None:
