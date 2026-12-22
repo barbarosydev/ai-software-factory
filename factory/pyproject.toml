@@ -3,7 +3,15 @@ name = "ai-software-factory"
 version = "0.1.0"
 description = "Pydantic AI agents that plan, build and review websites, run by Temporal"
 requires-python = ">=3.12,<3.14"
-dependencies = ["pydantic>=2.14.4"]
+dependencies = [
+    "openinference-instrumentation-pydantic-ai>=0.1.44",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.2",
+    "opentelemetry-sdk>=1.46.2",
+    "pydantic>=2.14.4",
+    "pydantic-ai-slim[openai,temporal]>=2.83.0",
+    "pydantic-settings>=2.16.4",
+    "temporalio[opentelemetry]>=1.38.0",
+]
 
 [dependency-groups]
 dev = ["hatchling>=1.33.0", "mypy>=2.4.1", "pytest>=9.2.0"]
@@ -28,3 +36,4 @@ ignore = ["E501"]
 
 [tool.mypy]
 strict = true
+plugins = ["pydantic.mypy"]

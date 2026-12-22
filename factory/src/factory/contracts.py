@@ -110,3 +110,74 @@ class PMDecisionOutput(BaseModel):
         if self.status == "rejected" and not self.rejection_reason.strip():
             raise ValueError("status is rejected but rejection_reason is empty")
         return self
+
+
+class SiteBundle(BaseModel):
+    """The files of a website, as the developer agent returns them."""
+
+    index_html: str = Field(default="", description="The complete index.html, or empty to keep it")
+    styles_css: str = Field(default="", description="The complete styles.css, or empty to keep it")
+    script_js: str = Field(default="", description="The complete script.js, or empty to keep it")
+    summary: str = Field(default="", description="One sentence about what you built or changed")
+
+    def files(self) -> dict[str, str]:
+        """Return the files that have content, by name."""
+        contents = {
+            "index.html": self.index_html,
+            "styles.css": self.styles_css,
+            "script.js": self.script_js,
+        }
+        return {name: text for name, text in contents.items() if text.strip()}
+
+
+class DeveloperTask(BaseModel):
+    """What the developer agent works from. On a repair it holds the current files and findings."""
+
+    spec: WebsiteSpecification
+    files: dict[str, str] = Field(default_factory=dict)
+    findings: list[str] = Field(default_factory=list)
+
+
+class SiteDraft(BaseModel):
+    """One version of a site, to be written to the folder of its build and checked there."""
+
+    build_id: str
+    spec: WebsiteSpecification
+    files: dict[str, str]
+
+
+class CheckReport(BaseModel):
+    """The result of the browser checks."""
+
+    passed: list[str] = Field(default_factory=list)
+    findings: list[str] = Field(default_factory=list)
+
+
+class ReviewTask(BaseModel):
+    issue: CustomerIssueInput
+    draft: SiteDraft
+
+
+class Review(BaseModel):
+    """The verdict of the reviewer agent."""
+
+    approved: bool
+    summary: str
+    findings: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_findings(self) -> Review:
+        if not self.approved and not self.findings:
+            raise ValueError("a rejected page needs at least one finding")
+        return self
+
+
+class BuildResult(BaseModel):
+    """How a build ended. Only `verified` means that the checks passed and the reviewer agreed."""
+
+    status: Literal["verified", "failed", "needs_clarification", "rejected"]
+    decision: PMDecisionOutput
+    attempts: int = 0
+    site_dir: str = ""
+    checks: CheckReport | None = None
+    review: Review | None = None

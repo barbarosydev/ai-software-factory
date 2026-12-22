@@ -1,148 +1,69 @@
 """Tests for the static site checks."""
 
-import pathlib
+import pytest
 
-from factory.contracts import SectionSpec, WebsiteSpecification
-from factory.sites.sandbox import SiteSandbox
-from factory.sites.structure import check_site_structure, scan_external_urls
-
-
-def _sample_spec() -> WebsiteSpecification:
-    return WebsiteSpecification(
-        site_slug="kaffeekultur-berlin",
-        page_title="Kaffeekultur Berlin",
-        sections=[
-            SectionSpec(
-                id="hero",
-                heading="Kaffeekultur Berlin",
-                purpose="Welcome visitors with the roastery tagline and primary call to action.",
-                required_keywords=["Kreuzberg"],
-            ),
-            SectionSpec(id="menu", heading="Menu", purpose="Drinks"),
-            SectionSpec(id="hours", heading="Hours", purpose="Schedule"),
-        ],
-    )
+from factory.contracts import SiteBundle, WebsiteSpecification
+from factory.sites.structure import check_site_structure, outline_page
 
 
-def test_check_site_structure_rejects_leaked_purpose_and_external_urls(
-    tmp_path: pathlib.Path,
+def test_sound_site_has_no_errors(spec: WebsiteSpecification, bundle: SiteBundle) -> None:
+    assert check_site_structure(bundle.files(), spec) == []
+
+
+def test_missing_files_are_reported(spec: WebsiteSpecification, bundle: SiteBundle) -> None:
+    assert check_site_structure({}, spec) == ["index.html is missing"]
+    errors = check_site_structure({"index.html": bundle.index_html}, spec)
+    assert "styles.css is missing" in errors
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        ('<meta charset="UTF-8">', "", "missing <meta charset"),
+        ("Weserstraße", "Weserstrañe", "spec.footer_text"),
+        ("Neukölln", "Berlin", "required_keyword 'Neukölln'"),
+        ('<a href="#menu">Menu</a>', "", "navigation link 'Menu'"),
+        ("<h2>Menu</h2>", "<h1>Menu</h1>", "exactly one <h1>"),
+        ('<section id="hours">', '<section id="menu">', "duplicate element id"),
+        ("<h2>Hours</h2>", "<button>Hours</button>", 'type="button"'),
+        ("<h2>Hours</h2>", "<p>Map location placeholder</p>", "placeholder copy"),
+        ("<h2>Hours</h2>", '<a href="#">Hours</a>', "dead or empty link"),
+        ("<h2>Hours</h2>", '<a href="#team">Team</a>', "broken anchor link"),
+        ("<h2>Hours</h2>", '<img src="https://cdn.example/a.png">', "external URL"),
+        ("<h2>Hours</h2>", '<img src="photo.svg">', "does not exist"),
+        ("<h2>Hours</h2>", '<img src="../secret.svg">', "is invalid"),
+    ],
+)
+def test_html_mistakes(
+    spec: WebsiteSpecification, bundle: SiteBundle, old: str, new: str, expected: str
 ) -> None:
-    sb = SiteSandbox(tmp_path / "site")
-    sb.write_file(
-        "index.html",
-        """<!DOCTYPE html>
-<html>
-<head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Cafe</title></head>
-<body>
-  <header><nav><a href="#menu">Menu</a></nav></header>
-  <main>
-    <section id="hero"><h1>Kaffeekultur Berlin</h1><p>Kreuzberg</p>
-      <p>Welcome visitors with the roastery tagline and primary call to action.</p>
-    </section>
-    <section id="menu"><h2>Menu</h2></section>
-    <section id="hours"><h2>Hours</h2></section>
-  </main>
-  <footer>Cafe</footer>
-</body>
-</html>""",
-    )
-    res = check_site_structure(sb, _sample_spec())
-    assert not res.passed
-    assert any("leaked spec.purpose" in err for err in res.errors)
-
-    sb.write_file("styles.css", 'body { background: url("https://cdn.example/bg.png"); }')
-    assert len(scan_external_urls(sb)) == 1
+    files = bundle.files() | {"index.html": bundle.index_html.replace(old, new)}
+    assert expected in "\n".join(check_site_structure(files, spec))
 
 
-def test_check_site_structure_enforces_charset_and_utf8_footer(tmp_path: pathlib.Path) -> None:
-    spec = WebsiteSpecification(
-        site_slug="kaffeekultur-berlin",
-        page_title="Kaffeekultur Berlin",
-        footer_text="© 2026 Kaffeekultur Berlin · Oranienstraße 42, 10999 Berlin-Kreuzberg",
-        sections=[
-            SectionSpec(
-                id="hero", heading="Hero", purpose="Intro", required_keywords=["Kreuzberg"]
-            ),
-            SectionSpec(id="menu", heading="Menu", purpose="Drinks"),
-            SectionSpec(id="hours", heading="Hours", purpose="Times"),
-        ],
-    )
-    sb = SiteSandbox(tmp_path / "site")
-    sb.write_file(
-        "index.html",
-        """<!DOCTYPE html>
-<html>
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Kaffeekultur</title></head>
-<body>
-  <header><nav><a href="#hero">Hero</a></nav></header>
-  <main>
-    <section id="hero"><h1>Kaffeekultur</h1><p>Kreuzberg</p></section>
-    <section id="menu"><h2>Menu</h2></section>
-    <section id="hours"><h2>Hours</h2></section>
-  </main>
-  <footer>© 2026 Kaffeekultur Berlin · Oranienstrañe 42, 10999 Berlin-Kreuzberg</footer>
-</body>
-</html>""",
-    )
-    res = check_site_structure(sb, spec)
-    assert not res.passed
-    assert any("spec.footer_text" in err for err in res.errors)
-
-    sb.write_file(
-        "index.html",
-        sb.read_file("index.html").replace("Oranienstrañe", "Oranienstraße"),
-    )
-    sb.write_file("styles.css", "/* wiped */")
-    res_wiped = check_site_structure(sb, spec)
-    assert not res_wiped.passed
-    assert any("too minimal" in err for err in res_wiped.errors)
-
-    sb.write_file(
-        "styles.css",
-        ":root { --primary: #2C1A12; --bg: #FAF6F0; } "
-        "body { margin: 0; color: var(--primary); background: var(--bg); font-family: system-ui; } "
-        "header, main, footer { padding: 1.5rem; max-width: 72rem; margin: 0 auto; } "
-        "nav a { color: var(--primary); text-decoration: none; }",
-    )
-    res_ok = check_site_structure(sb, spec)
-    assert res_ok.passed, res_ok.errors
-
-
-def test_check_site_structure_catches_placeholders_dead_links_dup_ids_and_sticky_overflow(
-    tmp_path: pathlib.Path,
+@pytest.mark.parametrize(
+    ("css", "expected"),
+    [
+        ("/* wiped */", "too minimal"),
+        ("/* Existing styles.css content is preserved */", "preservation placeholder"),
+        ('body { background: url("https://cdn.example/bg.png"); }', "external http"),
+        ("body { overflow-x: hidden; } header { position: sticky; }", "overflow-x: hidden"),
+        ("body { color: red; }", "spec.theme.primary_color"),
+    ],
+)
+def test_css_mistakes(
+    spec: WebsiteSpecification, bundle: SiteBundle, css: str, expected: str
 ) -> None:
-    sb = SiteSandbox(tmp_path / "site")
-    sb.write_file(
-        "index.html",
-        """<!DOCTYPE html>
-<html>
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Kaffeekultur</title></head>
-<body>
-  <header><h1>Logo</h1><button>Menu</button><nav><a href="#hero">Hero</a><a href="#">Dead</a></nav></header>
-  <main>
-    <section id="hero"><h1>Kaffeekultur</h1><p>Kreuzberg</p><p>Map location placeholder</p></section>
-    <section id="menu"><h2 id="dup">Menu</h2></section>
-    <section id="hours"><h2 id="dup">Hours</h2></section>
-  </main>
-  <footer>Kaffeekultur Berlin</footer>
-</body>
-</html>""",
-    )
-    sb.write_file(
-        "styles.css",
-        "/* Existing styles.css content is preserved */\n"
-        ":root { --primary: #2C1A12; --bg: #FAF6F0; }\n"
-        "body { overflow-x: hidden; color: var(--primary); background: var(--bg); }\n"
-        ".site-header { position: sticky; top: 0; }\n"
-        "main { padding: 2rem; max-width: 72rem; margin: 0 auto; }\n",
-    )
-    res = check_site_structure(sb, _sample_spec())
-    assert not res.passed
-    joined = "\n".join(res.errors)
-    assert "exactly one <h1>" in joined
-    assert "duplicate element id" in joined
-    assert 'type="button"' in joined
-    assert "placeholder copy" in joined
-    assert "dead or empty link" in joined
-    assert "leaked LLM preservation" in joined
-    assert "overflow-x: hidden" in joined
+    errors = check_site_structure(bundle.files() | {"styles.css": css}, spec)
+    assert expected in "\n".join(errors)
+
+
+def test_leaked_instruction_is_reported(spec: WebsiteSpecification, bundle: SiteBundle) -> None:
+    spec.sections[0].purpose = "Welcome visitors with the tagline and a call to action."
+    html = bundle.index_html.replace("Coffee in", spec.sections[0].purpose)
+    errors = check_site_structure(bundle.files() | {"index.html": html}, spec)
+    assert "leaked spec.purpose" in "\n".join(errors)
+
+
+def test_outline_names_the_headings(bundle: SiteBundle) -> None:
+    assert "'Café Luna', 'Menu', 'Hours'" in outline_page(bundle.index_html)

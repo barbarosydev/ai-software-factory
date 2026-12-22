@@ -12,7 +12,7 @@ ROOT = Path(factory.__file__).parent
 MAY_IMPORT: dict[str, set[str]] = {
     "sites": set(),
     "agents": {"sites"},
-    "activities": {"sites"},
+    "activities": {"agents", "sites"},
     "workflows": {"agents", "activities", "sites"},
 }
 ENTRY_POINTS = {"worker.py", "cli.py"}

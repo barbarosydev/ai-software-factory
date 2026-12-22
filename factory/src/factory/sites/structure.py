@@ -1,16 +1,12 @@
 """Fast static checks on a generated site, run before the browser gates."""
 
-import pathlib
 import re
-from dataclasses import dataclass
+from collections.abc import Mapping
 from html.parser import HTMLParser
 
 from factory.contracts import WebsiteSpecification
-from factory.sites.sandbox import SiteSandbox, sanitize_rel_path
+from factory.sites.sandbox import sanitize_rel_path
 
-EXTERNAL_ATTR_URL_RE = re.compile(
-    r"""(?i)<(?:link|script|img|iframe|source|video|audio)\b[^>]*(?:href|src)\s*=\s*['"]?(https?://[^'"\s>]+|//[^'"\s>]+)"""
-)
 EXTERNAL_CSS_URL_RE = re.compile(
     r"""(?i)(?:url\(\s*['"]?|@import\s+['"]?)(https?://[^'"\)\s;]+|//[^'"\)\s;]+)"""
 )
@@ -134,28 +130,19 @@ class _DOMInspector(HTMLParser):
                 self.id_text.setdefault(el_id, []).append(data)
 
 
-@dataclass
-class StructureCheckResult:
-    passed: bool
-    errors: list[str]
+def check_site_structure(files: Mapping[str, str], spec: WebsiteSpecification) -> list[str]:
+    """Return what is wrong with the files of a site: landmarks, links, theme colors, leaked prompts.
 
-
-def check_site_structure(sandbox: SiteSandbox, spec: WebsiteSpecification) -> StructureCheckResult:
-    """Validate HTML5 landmarks, semantics, links, theme colors, local assets, and anti-prompt-leak."""
+    It only looks at text, so an agent's output validator can call it inside a workflow.
+    """
     errors: list[str] = []
-    try:
-        raw_html = sandbox.read_file("index.html")
-    except FileNotFoundError:
-        return StructureCheckResult(
-            passed=False,
-            errors=["index.html is missing; call write_site_bundle or write_file first"],
-        )
-
-    try:
-        css = sandbox.read_file("styles.css")
-    except FileNotFoundError:
-        css = ""
-    if css:
+    raw_html = files.get("index.html", "")
+    if not raw_html:
+        return ["index.html is missing"]
+    css = files.get("styles.css", "")
+    if not css:
+        errors.append("styles.css is missing")
+    else:
         if EXTERNAL_CSS_URL_RE.search(css):
             errors.append(
                 "styles.css contains an external http(s):// url(...); remove external URLs"
@@ -234,10 +221,12 @@ def check_site_structure(sandbox: SiteSandbox, spec: WebsiteSpecification) -> St
             )
         elif not lower.startswith("data:"):
             try:
-                clean = sanitize_rel_path(ref)
-                sandbox.read_file(clean)
-            except (OSError, ValueError) as exc:
-                errors.append(f"{kind}={ref!r} missing or invalid: {exc}")
+                known = sanitize_rel_path(ref) in files
+            except ValueError as exc:
+                errors.append(f"{kind}={ref!r} is invalid: {exc}")
+            else:
+                if not known:
+                    errors.append(f"{kind}={ref!r} points to a file that does not exist")
 
     for href in parser.anchors:
         trimmed = href.strip()
@@ -275,14 +264,13 @@ def check_site_structure(sandbox: SiteSandbox, spec: WebsiteSpecification) -> St
                 "write authentic user-facing domain copy instead"
             )
 
-    return StructureCheckResult(passed=len(errors) == 0, errors=errors)
+    return errors
 
 
-def inspect_dom_snapshot(sandbox: SiteSandbox) -> str:
-    """Return a concise summary of HTML landmarks, headings, anchors, and text preview."""
-    raw_html = sandbox.read_file("index.html")
+def outline_page(index_html: str) -> str:
+    """Return the landmarks, ids, headings and links of a page in a few lines."""
     parser = _DOMInspector()
-    parser.feed(raw_html)
+    parser.feed(index_html)
     landmarks = [
         name
         for name, ok in (
@@ -297,17 +285,3 @@ def inspect_dom_snapshot(sandbox: SiteSandbox) -> str:
         f"ids={sorted(parser.ids)}; headings={parser.section_headings}; "
         f"anchors={parser.anchors}"
     )
-
-
-def scan_external_urls(sandbox: SiteSandbox) -> list[str]:
-    """Scan HTML/CSS/JS/SVG files inside sandbox for disallowed external URLs."""
-    found: list[str] = []
-    for rel in sandbox.list_files():
-        if pathlib.PurePosixPath(rel).suffix.lower() not in {".html", ".css", ".js", ".svg"}:
-            continue
-        content = sandbox.read_file(rel)
-        for match in EXTERNAL_ATTR_URL_RE.findall(content):
-            found.append(f"{rel}: {match}")
-        for match in EXTERNAL_CSS_URL_RE.findall(content):
-            found.append(f"{rel}: {match}")
-    return found

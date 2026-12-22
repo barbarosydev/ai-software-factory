@@ -86,6 +86,11 @@ tasks:
     cmds:
       - ./scripts/doctor-prereqs.sh {{.CLI_ARGS}}
 
+  build:
+    desc: "Build one website from a prompt, e.g. task build -- 'A page for a bakery in Berlin' --slug bakery"
+    cmds:
+      - ./scripts/build.sh {{.CLI_ARGS}}
+
   test:
     desc: Run the Python application tests (factory/), e.g. task test -- -k sandbox
     cmds:

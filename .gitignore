@@ -29,6 +29,9 @@ override.tf.json
 *_override.tf
 *_override.tf.json
 
+# --- Websites built by `task build` ---------------------------------------
+/builds/
+
 # --- Local tools ---------------------------------------------------------
 .claude/settings.local.json
 .claude/worktrees/

@@ -1,6 +1,6 @@
 # Prerequisites
 
-Set up a Mac for ai-software-factory in five steps, then run one check. The check is read-only and tells you exactly what is missing.
+Set up a Mac for ai-software-factory in six steps, then run one check. The check is read-only and tells you exactly what is missing.
 
 ```bash
 task doctor:prereqs
@@ -79,6 +79,14 @@ ollama pull gemma4:e4b
 ```
 
 `gemma4:12b` serves pm-agent (about 7.6 GB). `gemma4:e4b` serves dev-agent and review-agent (about 9.5 GB). Avoid loading very large models (around 19 GB) while the cluster runs: on a 36 GB Mac they starve everything else.
+
+## 6. Browser checks
+
+`task build` runs the Playwright checks of `ai-factory-websites`. Clone that repo next to this one, or set `WEBSITES_REPO`. Then prepare it once, in its folder:
+
+```bash
+mise install && npm ci && npx playwright install chromium
+```
 
 ## Proxy
 

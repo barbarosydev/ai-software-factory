@@ -3,7 +3,7 @@
 from importlib.resources import files
 from typing import Literal
 
-AgentName = Literal["pm", "developer"]
+AgentName = Literal["pm", "developer", "reviewer"]
 
 
 def load_prompt(agent: AgentName) -> str:
