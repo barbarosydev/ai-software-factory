@@ -1,0 +1,37 @@
+{# The content of one section, below its heading. Empty fields leave nothing behind. #}
+{% macro body(section) %}
+{% for paragraph in section.paragraphs %}
+<p>{{ paragraph }}</p>
+{% endfor %}
+{% if section.items %}
+<div class="grid">
+  {% for item in section.items %}
+  <div class="card">
+    <h3>{{ item.name }}</h3>
+    {% if item.description %}
+    <p>{{ item.description }}</p>
+    {% endif %}
+    {% if item.price %}
+    <p class="price">{{ item.price }}</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% if section.rows %}
+<table>
+  {% for row in section.rows %}
+  <tr><th scope="row">{{ row.label }}</th><td>{{ row.value }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% if section.address %}
+<address>{{ section.address }}</address>
+{% endif %}
+{% if section.phone %}
+<p><a href="tel:{{ section.phone | replace("(0)", "") | replace(" ", "") }}">{{ section.phone }}</a></p>
+{% endif %}
+{% if section.email %}
+<p><a href="mailto:{{ section.email }}">{{ section.email }}</a></p>
+{% endif %}
+{% endmacro %}

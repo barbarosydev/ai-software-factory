@@ -26,7 +26,7 @@ from factory.contracts import (
     WebsiteSpecification,
 )
 from factory.settings import Settings
-from factory.worker import TASK_QUEUE, WORKFLOW_RUNNER, create_worker
+from factory.worker import TASK_QUEUE, create_worker
 from factory.workflows.build_site import BuildSite
 
 ISSUE = CustomerIssueInput(issue_number=0, issue_title="Café", issue_body="A page for my café")
@@ -47,7 +47,7 @@ class Script:
             self.requests.append((route, messages))
             output = self.answers[route].pop(0)
             if output is None:
-                return ModelResponse([TextPart('{"index_html": "<ht')], finish_reason="length")
+                return ModelResponse([TextPart('{"sections": [{"id": "he')], finish_reason="length")
             return ModelResponse([TextPart(output.model_dump_json())])
 
         return FunctionModel(answer, model_name=route)
@@ -93,8 +93,9 @@ def test_every_kind_of_finding_reaches_the_developer(
     run: Run, settings: Settings, spec: WebsiteSpecification, content: SiteContent
 ) -> None:
     unsound = content.model_copy(deep=True)
-    unsound.sections[0].html = "<p>In Berlin</p>"
-    improved = content.model_copy(update={"css": ".menu { margin: 0; }"})
+    unsound.sections[0].paragraphs = ["In Berlin"]
+    improved = content.model_copy(deep=True)
+    improved.sections[2].paragraphs = ["Closed on holidays"]
     script = Script(
         checks=[CheckReport(findings=["gate-07: too wide"]), PASSED, PASSED],
         pm_agent=[PMDecisionOutput(status="ready", spec=spec)],
@@ -109,24 +110,22 @@ def test_every_kind_of_finding_reaches_the_developer(
     assert (result.status, result.attempts) == ("verified", 3)
     assert result.review and result.review.summary == "A calm page"
     site_dir = settings.builds_dir / result.site_dir
-    assert "In Neukölln" in (site_dir / "index.html").read_text(encoding="utf-8")
-    assert improved.css in (site_dir / "styles.css").read_text(encoding="utf-8")
+    assert "Closed on holidays" in (site_dir / "index.html").read_text(encoding="utf-8")
 
-    _, structure, browser, review = script.prompts("dev-agent")
-    assert "does not mention 'Neukölln'" in structure
+    _, texts, browser, review = script.prompts("dev-agent")
+    assert "does not mention 'Neukölln'" in texts
     assert "gate-07: too wide" in browser
     assert "The hours are missing" in review
 
     # The reviewer saw both screenshots, and neither they nor a key entered the history.
+    assert "Closed on holidays" in script.prompts("review-agent")[-1]
     assert script.prompts("review-agent")[-1].count("media_type='image/png'") == 2
     stored = history.to_json()
     assert "c2NyZWVuc2hvdA" not in stored
     assert settings.dev_agent_key.get_secret_value() not in stored
 
     asyncio.run(
-        Replayer(
-            workflows=[BuildSite], plugins=[PydanticAIPlugin()], workflow_runner=WORKFLOW_RUNNER
-        ).replay_workflow(history)
+        Replayer(workflows=[BuildSite], plugins=[PydanticAIPlugin()]).replay_workflow(history)
     )
 
 

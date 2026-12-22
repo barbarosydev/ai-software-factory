@@ -46,22 +46,21 @@ main:focus { outline: none; }
 
 /* Hero */
 .hero .container { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 3rem; align-items: center; }
-.hero-art svg { width: 100%; max-height: 26rem; }
-.lead { font-size: 1.25rem; }
+.hero p { font-size: 1.25rem; }
+.hero-art { display: grid; place-items: center; width: min(100%, 22rem); aspect-ratio: 1; margin-inline: auto; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+.hero-art svg { width: 55%; stroke-width: 1; }
 
-/* Building blocks for the content */
+/* Content */
 .button { display: inline-block; margin: 0 0.5rem 0.75rem 0; padding: 0.75rem 1.5rem; border: 2px solid var(--accent); border-radius: 0.5rem; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
 .button.secondary { background: transparent; color: var(--accent); }
 .button:hover { text-decoration: underline; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; }
 .card { padding: 1.5rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--background); }
 .card > :last-child { margin-bottom: 0; }
-.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 3rem; align-items: start; }
 .price { color: var(--accent); font-weight: 700; }
 table { width: 100%; max-width: 40rem; border-collapse: collapse; }
 th, td { padding: 0.75rem 1rem 0.75rem 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
-td:last-child:not(:first-child) { padding-right: 0; text-align: right; }
-blockquote { margin: 0 0 1.25rem; padding-left: 1.25rem; border-left: 4px solid var(--accent); font-size: 1.125rem; }
+td { padding-right: 0; text-align: right; }
 
 .site-footer { padding: 2rem 0; border-top: 1px solid var(--border); }
 
@@ -73,8 +72,3 @@ blockquote { margin: 0 0 1.25rem; padding-left: 1.25rem; border-left: 4px solid 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
-{% if content.css.strip() %}
-
-/* Styles of this site */
-{{ content.css }}
-{% endif %}

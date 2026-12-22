@@ -8,8 +8,8 @@ from factory.activities.checks import run_browser_checks
 from factory.agents.reviewer.agent import reviewer_agent, reviewer_task
 from factory.contracts import CheckReport, Review, ReviewTask, SiteDraft
 from factory.settings import get_settings
+from factory.sites.page import render_site
 from factory.sites.sandbox import SiteSandbox, site_dir_for_worktree
-from factory.sites.structure import outline_page
 
 
 def _site_dir(draft: SiteDraft) -> Path:
@@ -23,7 +23,7 @@ async def check_site(draft: SiteDraft) -> CheckReport:
     settings = get_settings()
     site_dir = _site_dir(draft)
     sandbox = SiteSandbox(site_dir)
-    for name, text in draft.files.items():
+    for name, text in render_site(draft.spec, draft.content).items():
         sandbox.write_file(name, text)
     sandbox.write_file("spec.json", draft.spec.model_dump_json(indent=2) + "\n")
 
@@ -36,5 +36,4 @@ async def review_site(task: ReviewTask) -> Review:
     """Show the page and its screenshots to the reviewer agent."""
     evidence = _site_dir(task.draft) / "evidence"
     screenshots = [(evidence / f"{name}.png").read_bytes() for name in ("desktop", "mobile")]
-    outline = outline_page(task.draft.files["index.html"])
-    return (await reviewer_agent.run(reviewer_task(task, outline, screenshots))).output
+    return (await reviewer_agent.run(reviewer_task(task, screenshots))).output

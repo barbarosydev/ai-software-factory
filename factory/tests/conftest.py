@@ -7,7 +7,6 @@ import pytest
 
 from factory.contracts import (
     NavLinkSpec,
-    SectionContent,
     SectionSpec,
     SiteContent,
     WebsiteSpecification,
@@ -45,12 +44,15 @@ def spec() -> WebsiteSpecification:
 @pytest.fixture
 def content() -> SiteContent:
     """Content that fits the `spec` fixture and passes the check."""
-    return SiteContent(
-        sections=[
-            SectionContent(id="hero", html='<p class="lead">In Neukölln</p>'),
-            SectionContent(id="menu", html="<h3>Cake</h3><p>Lemon cake</p>"),
-            SectionContent(id="hours", html="<p>Daily 8:00 to 18:00</p>"),
-        ],
-        hero_svg='<svg viewBox="0 0 4 3"><circle r="1" fill="var(--accent)"/></svg>',
-        css=".cake { color: var(--accent); }",
+    empty = {"paragraphs": [], "items": [], "rows": [], "address": "", "phone": "", "email": ""}
+    cake = {"name": "Cake", "description": "Lemon cake", "price": "4.50 €"}
+    hours = {"label": "Daily", "value": "8:00 to 18:00"}
+    return SiteContent.model_validate(
+        {
+            "sections": [
+                {**empty, "id": "hero", "paragraphs": ["In Neukölln"]},
+                {**empty, "id": "menu", "items": [cake]},
+                {**empty, "id": "hours", "rows": [hours], "phone": "+49 (0)30 1234"},
+            ]
+        }
     )

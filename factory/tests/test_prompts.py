@@ -10,7 +10,13 @@ import pytest
 from jinja2 import UndefinedError
 
 from factory.agents import AgentName, load_prompt, load_task
-from factory.contracts import CustomerIssueInput, DeveloperTask, SiteContent, WebsiteSpecification
+from factory.contracts import (
+    CustomerIssueInput,
+    DeveloperTask,
+    Icon,
+    SiteContent,
+    WebsiteSpecification,
+)
 
 PROJECT = Path(__file__).parents[1]
 
@@ -38,6 +44,8 @@ def test_built_wheel_contains_every_prompt(tmp_path: Path) -> None:
         assert f"factory/agents/{name}/prompt.md" in names
         assert f"factory/agents/{name}/task.md.j2" in names
     assert "factory/sites/template/index.html.j2" in names
+    for icon in get_args(Icon):
+        assert f"factory/sites/template/icons/{icon}.svg" in names
 
 
 def test_task_keeps_customer_text_inside_its_tags() -> None:

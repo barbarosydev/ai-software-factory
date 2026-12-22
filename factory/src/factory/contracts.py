@@ -37,11 +37,33 @@ class CustomerIssueInput(BaseModel):
     clarifications: list[IssueComment] = Field(default_factory=list)
 
 
+# Each one is an SVG file in sites/template/icons/.
+Icon = Literal[
+    "art",
+    "book",
+    "bread",
+    "business",
+    "camera",
+    "coffee",
+    "event",
+    "fitness",
+    "flower",
+    "health",
+    "nature",
+    "restaurant",
+    "scissors",
+    "shop",
+    "tools",
+    "wine",
+]
+
+
 class ThemeSpec(BaseModel):
     primary_color: str = "#2C1A12"
     background_color: str = "#FAF6F0"
     accent_color: str = "#C87D44"
     heading_font: Literal["serif", "sans-serif"] = "serif"
+    icon: Icon = "shop"
 
 
 class NavLinkSpec(BaseModel):
@@ -114,17 +136,47 @@ class PMDecisionOutput(BaseModel):
         return self
 
 
+class Item(BaseModel):
+    """A product, a service, a person or anything else that gets a card."""
+
+    name: str
+    description: str
+    price: str = Field(description="With the currency, or empty")
+
+
+class Row(BaseModel):
+    """A line of a table, such as a day with its opening hours or a service with its price."""
+
+    label: str
+    value: str
+
+
 class SectionContent(BaseModel):
+    """The texts below the heading of a section. The page shows them in this order."""
+
     id: str = Field(description="The id of the section in the specification")
-    html: str = Field(description="The HTML below the heading of the section")
+    paragraphs: list[str] = Field(max_length=5)
+    items: list[Item] = Field(max_length=12)
+    rows: list[Row] = Field(max_length=20)
+    address: str = Field(description="Street and city, separated by a comma, or empty")
+    phone: str
+    email: str
+
+    def texts(self) -> list[str]:
+        """Return every text of the section that is not empty."""
+        items = [text for item in self.items for text in (item.name, item.description, item.price)]
+        rows = [text for row in self.rows for text in (row.label, row.value)]
+        texts = [*self.paragraphs, *items, *rows, self.address, self.phone, self.email]
+        return [text for text in texts if text.strip()]
 
 
 class SiteContent(BaseModel):
-    """What the developer agent writes. The page template adds everything else."""
+    """What the developer agent writes: plain texts. The page template makes the HTML."""
 
-    sections: list[SectionContent]
-    hero_svg: str = Field(description="One inline <svg> drawing for the first section, or empty")
-    css: str = Field(description="Extra styles for the classes you added, or empty")
+    sections: list[SectionContent] = Field(max_length=8)
+
+    def section(self, section_id: str) -> SectionContent:
+        return next(section for section in self.sections if section.id == section_id)
 
 
 class DeveloperTask(BaseModel):
@@ -141,7 +193,7 @@ class SiteDraft(BaseModel):
 
     build_id: str
     spec: WebsiteSpecification
-    files: dict[str, str]
+    content: SiteContent
 
 
 class CheckReport(BaseModel):

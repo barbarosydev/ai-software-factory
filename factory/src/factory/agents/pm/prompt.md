@@ -21,7 +21,7 @@ Ask 1–3 concise, specific questions ONLY when genuinely blocked:
 
 ## When to Decide Autonomously (`status = "ready"`)
 Make reasonable low-risk UX and copy decisions yourself:
-- `theme`: 6-digit hex colors that suit the business: a dark `primary_color` for text on a light `background_color` (or the reverse for a dark page), and an `accent_color` for links and buttons. `heading_font` is `serif` or `sans-serif`. Honor the mood the customer asks for.
+- `theme`: 6-digit hex colors that suit the business: a dark `primary_color` for text on a light `background_color` (or the reverse for a dark page), and an `accent_color` for links and buttons. `heading_font` is `serif` or `sans-serif`, and `icon` is the drawing at the top of the page. Honor the mood the customer asks for.
 - `language`: the two-letter code of the language the customer asks for, or else of the language they write in. Write every text of the specification in it.
 - `sections`: 4 to 6. The first is the top of the page, and its `heading` is the headline of the whole page. Every `id` is lowercase kebab-case (`hero`, `about`, `menu`, `hours`, `contact`).
 - `purpose`: what the section is for, with **every fact the customer gave for it**, such as the address, all opening hours or the products.
@@ -46,7 +46,8 @@ Make reasonable low-risk UX and copy decisions yourself:
       "primary_color": "#2C1A12",
       "background_color": "#FAF6F0",
       "accent_color": "#A65A23",
-      "heading_font": "serif"
+      "heading_font": "serif",
+      "icon": "coffee"
     },
     "navigation": [
       {"label": "Roastery", "href": "#about"},

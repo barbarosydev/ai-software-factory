@@ -42,7 +42,7 @@ The factory is being rebuilt here as one Python application. The first version, 
 | Kubernetes | Default-deny [network policies](infra/terraform/modules/network-policies/README.md), PostgreSQL run by an operator with one login per service, images pinned by digest |
 | Agents | Three [Pydantic AI agents](factory/src/factory/agents) with typed outputs and output validators that send mistakes back to the model; the reviewer looks at screenshots |
 | Workflow | One [Temporal workflow](factory/src/factory/workflows/build_site.py) in which every model request survives a crash, [tested](factory/tests/test_build_site.py) on a real server and replayed |
-| Page template | [Jinja2 templates](factory/src/factory/sites/template) for what every site shares, with colors [corrected](factory/src/factory/sites/color.py) to WCAG contrast; the model writes only the content |
+| Page template | [Jinja2 templates](factory/src/factory/sites/template) for all of the HTML, with colors [corrected](factory/src/factory/sites/color.py) to WCAG contrast; the model writes only plain texts |
 | Python | Pydantic [contracts](factory/src/factory/contracts.py), a [file jail](factory/src/factory/sites/sandbox.py) for the agents, strict mypy |
 | Policy as code | [Conftest rules](infra/policy/README.md) that turn the written rules into checks |
 | Operations | `task doctor` checks the whole stack end to end; [runbook](docs/runbook.md) |

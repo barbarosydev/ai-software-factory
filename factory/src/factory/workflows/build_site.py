@@ -19,7 +19,6 @@ with workflow.unsafe.imports_passed_through():
         ReviewTask,
         SiteDraft,
     )
-    from factory.sites.page import render_site
 
 MAX_ATTEMPTS = 3
 RETRY = RetryPolicy(maximum_attempts=3)
@@ -55,9 +54,7 @@ class BuildSite(PydanticAIWorkflow):
                 continue
             result.developer_error = ""
             task.content = content
-            draft = SiteDraft(
-                build_id=build_id, spec=task.spec, files=render_site(task.spec, content)
-            )
+            draft = SiteDraft(build_id=build_id, spec=task.spec, content=content)
 
             result.review = None
             result.checks = await workflow.execute_activity(

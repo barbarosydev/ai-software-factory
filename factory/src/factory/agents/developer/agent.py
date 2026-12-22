@@ -1,11 +1,11 @@
-"""The developer agent writes the content of a website. It returns text and never touches the disk."""
+"""The developer agent writes the texts of a website. It never writes HTML or touches the disk."""
 
 from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
 
 from factory.agents import load_prompt, load_task
 from factory.agents.gateway import direct_answer, durable_route
 from factory.contracts import DeveloperTask, SiteContent
-from factory.sites.structure import check_content
+from factory.sites.content import check_content, missing_sections
 
 TASK = load_task("developer")
 
@@ -17,18 +17,20 @@ developer_agent = Agent(
     output_type=NativeOutput(SiteContent),
     instructions=load_prompt("developer"),
     retries=3,
-    model_settings=direct_answer(temperature=1.0, max_tokens=12288),
+    model_settings=direct_answer(temperature=1.0, max_tokens=8192),
     capabilities=durable_route(),
 )
 
 
 @developer_agent.output_validator
-def require_sound_structure(ctx: RunContext[DeveloperTask], content: SiteContent) -> SiteContent:
-    """Send structural mistakes straight back to the model, before a browser is started.
+def require_sound_content(ctx: RunContext[DeveloperTask], content: SiteContent) -> SiteContent:
+    """Send mistakes straight back to the model, before a browser is started.
 
-    The last try is let through: the browser checks report what is still wrong, and the
-    next attempt starts from there with a fresh conversation.
+    On the last try only a missing section is still an error. The browser checks and the
+    reviewer report everything else, and the next attempt starts from there.
     """
+    if missing := missing_sections(content, ctx.deps.spec):
+        raise ModelRetry(f"Answer again with all sections. Missing: {', '.join(missing)}")
     errors = check_content(content, ctx.deps.spec)
     if errors and not ctx.last_attempt:
         raise ModelRetry(
