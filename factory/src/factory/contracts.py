@@ -192,6 +192,9 @@ class CurrentSite(BaseModel):
     content: SiteContent
 
 
+LATER_ANSWERS = "Later answers of the customer. They replace what is written above:"
+
+
 class CustomerRequest(BaseModel):
     """What a customer wants: a new site, or a change to one that exists."""
 
@@ -205,7 +208,8 @@ class CustomerRequest(BaseModel):
     @property
     def text(self) -> str:
         """Everything the customer wrote."""
-        return "\n\n".join([self.title, self.body, *self.replies])
+        answers = [LATER_ANSWERS, *self.replies] if self.replies else []
+        return "\n\n".join([self.title, self.body, *answers])
 
     @property
     def known_facts(self) -> str:

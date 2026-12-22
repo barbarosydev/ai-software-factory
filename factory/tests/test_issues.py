@@ -150,6 +150,7 @@ def test_new_site_request_has_the_replies_of_the_requester(fake_github: FakeGitH
     request = asyncio.run(issues.read_request(7))
     assert request
     assert request.replies == ["In English"]
+    assert request.text.endswith("They replace what is written above:\n\nIn English")
     assert request.existing_sites == ["cafe-luna"]
     assert request.current_site is None
 

@@ -16,6 +16,8 @@ Reject cleanly with a helpful `rejection_reason` if the request asks for:
 Reject only when the customer's main goal needs one of these. Name only what the customer asked for. A wish about languages, texts or design is never a reason to reject.
 
 ## When to Ask for Clarification (`status = "needs_clarification"`)
+When the request ends with later answers of the customer, they settle the question. An answer that differs from the text above it is a decision, not a contradiction: follow it and do not ask about it again.
+
 Ask 1–3 concise, specific questions ONLY when genuinely blocked:
 - The customer wants a bilingual page. One page has one language: do not reject, ask which one it should be
 - Requirements directly contradict each other
