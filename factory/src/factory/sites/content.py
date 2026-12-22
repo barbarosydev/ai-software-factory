@@ -16,18 +16,10 @@ PLACEHOLDER = re.compile(
 MARKUP = re.compile(r"</?[a-z][^>]*>|\*\*", re.I)
 
 
-def merge_content(
-    current: SiteContent, written: SiteContent, spec: WebsiteSpecification
-) -> SiteContent:
-    """Put the written sections in place of the current ones, in the order of the specification."""
-    sections = {section.id: section for section in [*current.sections, *written.sections]}
-    return SiteContent(sections=[sections[section.id] for section in spec.sections])
-
-
-def replaced_texts(current: SiteContent, new: SiteContent) -> list[str]:
-    """Return the texts that were changed or removed."""
-    kept = new.texts()
-    return [text for text in current.texts() if text not in kept]
+def missing_sections(content: SiteContent, spec: WebsiteSpecification) -> list[str]:
+    """Return the ids of the sections without content. The page cannot be made without them."""
+    written = {section.id for section in content.sections}
+    return [section.id for section in spec.sections if section.id not in written]
 
 
 def check_content(content: SiteContent, spec: WebsiteSpecification, known_facts: str) -> list[str]:

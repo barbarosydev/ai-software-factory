@@ -1,0 +1,19 @@
+Change the texts of the website as this customer asks:
+
+{{ task.request.text | untrusted("customer_request") }}
+
+These are the sections of the page, with their headings:
+{% for section in task.spec.sections %}
+- `{{ section.id }}`: {{ section.heading | tojson }}{{ "" if section.id in task.content.sections | map(attribute="id") else " (new, it has no texts yet)" }}
+{% endfor %}
+
+These are the current texts:
+
+{{ task.content.model_dump_json() | untrusted("current_content") }}
+{% if task.findings %}
+
+Your last changes are in these texts already. A check of the finished page found these problems. Change only what fixes them:
+{% for finding in task.findings %}
+- {{ finding }}
+{% endfor %}
+{% endif %}

@@ -3,7 +3,7 @@
 import pytest
 
 from factory.contracts import Item, Row, SiteContent, WebsiteSpecification
-from factory.sites.content import check_content
+from factory.sites.content import check_content, missing_sections
 from factory.sites.page import render_site
 
 REQUEST = "A page for my café. Call +49 (0)30 1234."
@@ -41,6 +41,11 @@ def test_everything_is_said_once(spec: WebsiteSpecification, content: SiteConten
         "'Cake' is on the page 3 times; keep it in one place",
         "section 'hours' repeats 'Weserstraße 5'; keep it only in its own field",
     ]
+
+
+def test_missing_section_is_named(spec: WebsiteSpecification, content: SiteContent) -> None:
+    del content.sections[1]
+    assert missing_sections(content, spec) == ["menu"]
 
 
 def test_blank_field_counts_as_empty(spec: WebsiteSpecification, content: SiteContent) -> None:

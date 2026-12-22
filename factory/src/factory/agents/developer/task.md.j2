@@ -7,18 +7,14 @@ This is the specification:
 {{ task.spec.model_dump_json(indent=2) | untrusted("specification") }}
 {% if task.content.sections %}
 
-This is the current content of the page:
+This is the current content:
 
-{{ task.content.model_dump_json() | untrusted("current_content") }}
+```json
+{{ task.content.model_dump_json(indent=2) }}
+```
 
-{% if task.findings %}
-A check of the finished page found these problems. Fix them and keep the rest:
+A check of the finished page found these problems. Fix them, keep the rest, and send the complete content again:
 {% for finding in task.findings %}
 - {{ finding }}
 {% endfor %}
-{% else %}
-The request changes a page that is online. Copy every text word for word, unless the request contradicts it. What is new gets its own item, row or paragraph: new hours for an event do not replace the opening hours.
 {% endif %}
-{% endif %}
-
-Send exactly these sections, each one complete: {{ task.sections_to_write | join(", ") }}

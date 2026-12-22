@@ -168,6 +168,23 @@ class SiteContent(BaseModel):
         return [text for section in self.sections for text in section.texts()]
 
 
+class Replacement(BaseModel):
+    """One text of a section that becomes another one."""
+
+    section_id: str
+    old: str = Field(description="The complete current text, copied exactly")
+    new: str = Field(description="The complete new text, or empty to remove it")
+
+
+class ContentEdit(BaseModel):
+    """What the editor agent changes. Code applies it, so every other text stays as it is."""
+
+    replace: list[Replacement] = Field(max_length=30)
+    add: list[SectionContent] = Field(
+        max_length=8, description="New texts only, with the id of the section they belong to"
+    )
+
+
 class CurrentSite(BaseModel):
     """A site as it is on the main branch, before a change."""
 
@@ -199,7 +216,7 @@ class CustomerRequest(BaseModel):
 
 
 class DeveloperTask(BaseModel):
-    """What the developer agent works from.
+    """What the developer or the editor agent works from.
 
     The content is empty for a new site, the page that is online for a change, and the last
     version for a repair. Findings are what the browser checks said about that version.
@@ -209,13 +226,6 @@ class DeveloperTask(BaseModel):
     spec: WebsiteSpecification
     content: SiteContent = SiteContent(sections=[])
     findings: list[str] = Field(default_factory=list)
-
-    @property
-    def sections_to_write(self) -> list[str]:
-        """The sections that are new, or that the PM agent changed in the specification."""
-        current = self.request.current_site
-        unchanged = current.spec.sections if current else []
-        return [section.id for section in self.spec.sections if section not in unchanged]
 
 
 class SiteDraft(BaseModel):

@@ -12,7 +12,7 @@ Customers ask for websites in the issues of `ai-factory-websites`. The first ver
 - **One workflow is one turn.** `HandleIssue` reads the issue, runs `BuildSite` as a child workflow and ends with a pull request, a question, a rejection or an error on the issue. It never waits for a person. An answer to a question makes the issue due again, and the next workflow reads the whole issue with all replies.
 - **`task run` polls every 30 seconds.** GitHub cannot reach a laptop without a tunnel. The workflow id `issue-<number>` makes sure that an issue is worked on only once at a time.
 - **Commits go through GitHub's API.** The factory uploads the files of the checked site and puts them in place of the folder on top of the newest `main`. No checkout, no git, no push credentials, and never an outdated copy.
-- **A change touches only its sections.** Each site has its texts in `content.json`, next to `spec.json`. The PM agent changes the entries of the sections in the specification that need new texts. The developer agent writes exactly these, and code keeps all others as they are. The pull request lists every text that was changed or removed. In a test, asking the model for the complete page again dropped about half of the texts the customer wanted to keep.
+- **A change is a list of edits.** Each site has its texts in `content.json`, next to `spec.json`. The editor agent names the texts to replace and the texts to add, and code applies that. A text it does not mention cannot change. The pull request lists every text that was changed or removed. Before, the model wrote the changed page or section again. In tests on the Mac it then dropped texts, shortened an address and lost a phone number.
 - **Code decides which folder is written.** The PM agent proposes a name for a new site. It cannot take the folder of another site or move a change to a different one.
 - **A GitHub App, limited to one repo.** `githubkit` signs in with the private key from the macOS Keychain. The App can write to `ai-factory-websites` and nothing else, and it never merges.
 - **Only known people count.** The websites repo is public. Issues and replies from anybody outside `FACTORY_GITHUB_REQUESTERS` are ignored.
@@ -21,5 +21,5 @@ Customers ask for websites in the issues of `ai-factory-websites`. The first ver
 
 - A person merges every site. There is no automatic mode as in the first version.
 - `factory:done` is not used any more: merging the pull request closes the issue.
-- A site without `content.json` cannot be changed. Inside a section that changes, the model can still lose wording; the list in the pull request shows it.
+- A site without `content.json` cannot be changed. The model can still choose a wrong text to replace; the list in the pull request shows it.
 - Only the first 100 comments of an issue are read.

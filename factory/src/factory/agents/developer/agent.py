@@ -5,7 +5,7 @@ from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
 from factory.agents import load_prompt, load_task
 from factory.agents.gateway import direct_answer, durable_route
 from factory.contracts import DeveloperTask, SiteContent
-from factory.sites.content import check_content, merge_content
+from factory.sites.content import check_content, missing_sections
 
 TASK = load_task("developer")
 
@@ -23,23 +23,18 @@ developer_agent = Agent(
 
 
 @developer_agent.output_validator
-def complete_content(ctx: RunContext[DeveloperTask], answer: SiteContent) -> SiteContent:
-    """Take only the sections that were asked for, and send mistakes straight back to the model.
+def require_sound_content(ctx: RunContext[DeveloperTask], content: SiteContent) -> SiteContent:
+    """Send mistakes straight back to the model, before a browser is started.
 
     On the last try only a missing section is still an error. The browser checks
     report what matters of the rest, and the next attempt starts from there.
     """
-    task = ctx.deps
-    expected = ", ".join(task.sections_to_write)
-    written = [section for section in answer.sections if section.id in task.sections_to_write]
-    if len({section.id for section in written}) < len(task.sections_to_write):
-        raise ModelRetry(f"Answer again with all of these sections: {expected}")
-    content = merge_content(task.content, SiteContent(sections=written), task.spec)
-    errors = check_content(content, task.spec, task.request.known_facts)
+    if missing := missing_sections(content, ctx.deps.spec):
+        raise ModelRetry(f"Answer again with all sections. Missing: {', '.join(missing)}")
+    errors = check_content(content, ctx.deps.spec, ctx.deps.request.known_facts)
     if errors and not ctx.last_attempt:
-        problems = "\n- ".join(errors)
         raise ModelRetry(
-            f"Fix these problems and answer again with all of these sections: {expected}\n- {problems}"
+            "Fix these problems and answer again with all sections:\n- " + "\n- ".join(errors)
         )
     return content
 

@@ -7,7 +7,7 @@ flowchart LR
   issue["Issue in<br/>ai-factory-websites"] --> wf
   subgraph repo["This repo"]
     subgraph app["factory/ (Python)"]
-      wf["Temporal workflow"] --> pm["PM agent"] --> dev["Developer agent"] --> checks["Browser checks"] --> rev["Reviewer agent (notes)"]
+      wf["Temporal workflow"] --> pm["PM agent"] --> dev["Developer agent, or editor agent for a change"] --> checks["Browser checks"] --> rev["Reviewer agent (notes)"]
       checks -- "fix, up to 3 attempts" --> dev
     end
     subgraph k8s["Kubernetes (infra/)"]

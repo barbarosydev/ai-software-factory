@@ -12,6 +12,7 @@ with workflow.unsafe.imports_passed_through():
 
     from factory.activities.site import check_site, review_site
     from factory.agents.developer.agent import developer_agent, developer_task
+    from factory.agents.editor.agent import editor_agent, editor_task
     from factory.agents.pm.agent import pm_agent, pm_task
     from factory.contracts import (
         BuildResult,
@@ -22,7 +23,7 @@ with workflow.unsafe.imports_passed_through():
         SiteContent,
         SiteDraft,
     )
-    from factory.sites.content import replaced_texts
+    from factory.sites.edit import apply_edit, replaced_texts
 
 MAX_ATTEMPTS = 3
 RETRY = RetryPolicy(maximum_attempts=3)
@@ -31,9 +32,9 @@ RETRY = RetryPolicy(maximum_attempts=3)
 # A bug in workflow code should end the build, not leave it waiting for a fixed worker.
 @workflow.defn(failure_exception_types=[Exception])
 class BuildSite(PydanticAIWorkflow):
-    """PM, up to three rounds of developer and browser checks, then the reviewer's notes."""
+    """PM, up to three rounds of writing and browser checks, then the reviewer's notes."""
 
-    __pydantic_ai_agents__ = (pm_agent, developer_agent)
+    __pydantic_ai_agents__ = (pm_agent, developer_agent, editor_agent)
 
     @workflow.run
     async def run(self, request: CustomerRequest) -> BuildResult:
@@ -78,10 +79,11 @@ class BuildSite(PydanticAIWorkflow):
         return result
 
     async def write(self, task: DeveloperTask) -> SiteContent:
-        """Ask for the texts. A change of the colors only needs none."""
-        if not task.sections_to_write:
-            return task.content
-        return (await developer_agent.run(developer_task(task), deps=task)).output
+        """Write a new page, or change the texts of one that is online."""
+        if not task.request.current_site:
+            return (await developer_agent.run(developer_task(task), deps=task)).output
+        edit = (await editor_agent.run(editor_task(task), deps=task)).output
+        return apply_edit(task.content, edit, task.spec)
 
     async def review(self, task: ReviewTask) -> Review | None:
         """Ask for notes on a page that passed. Without them it is still a good page."""
