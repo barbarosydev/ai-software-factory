@@ -15,7 +15,7 @@ with workflow.unsafe.imports_passed_through():
     from factory.agents.pm.agent import pm_agent, pm_task
     from factory.contracts import (
         BuildResult,
-        CustomerIssueInput,
+        CustomerRequest,
         DeveloperTask,
         Review,
         ReviewTask,
@@ -34,8 +34,8 @@ class BuildSite(PydanticAIWorkflow):
     __pydantic_ai_agents__ = (pm_agent, developer_agent)
 
     @workflow.run
-    async def run(self, issue: CustomerIssueInput) -> BuildResult:
-        decision = (await pm_agent.run(pm_task(issue))).output
+    async def run(self, request: CustomerRequest) -> BuildResult:
+        decision = (await pm_agent.run(pm_task(request), deps=request)).output
         if decision.status != "ready":
             return BuildResult(status=decision.status, decision=decision)
         assert decision.spec, "a ready decision always has a specification"
@@ -46,7 +46,7 @@ class BuildSite(PydanticAIWorkflow):
             decision=decision,
             site_dir=f"{build_id}/sites/{decision.spec.site_slug}",
         )
-        task = DeveloperTask(issue=issue, spec=decision.spec)
+        task = DeveloperTask(request=request, spec=decision.spec)
         for attempt in range(1, MAX_ATTEMPTS + 1):
             result.attempts = attempt
             try:
@@ -67,7 +67,7 @@ class BuildSite(PydanticAIWorkflow):
             task.findings = result.checks.findings
             if not task.findings:
                 result.status = "verified"
-                result.review = await self.review(ReviewTask(issue=issue, draft=draft))
+                result.review = await self.review(ReviewTask(request=request, draft=draft))
                 break
         return result
 

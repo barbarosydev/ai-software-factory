@@ -15,7 +15,7 @@ Reject cleanly with a helpful `rejection_reason` if the request asks for:
 
 ## When to Ask for Clarification (`status = "needs_clarification"`)
 Ask 1–3 concise, specific questions ONLY when genuinely blocked:
-- A modify request targets a `site_slug` that does not exist in `existing_sites` and intent is unclear
+- The customer wants a bilingual page. One page has one language, so ask which one
 - Requirements directly contradict each other
 - Essential factual details are explicitly flagged as contradictory or missing
 
@@ -28,6 +28,9 @@ Make reasonable low-risk UX and copy decisions yourself:
 - `purpose`: an instruction to the copywriter, always in English and starting with a verb such as "Show" or "Tell". Never a sentence for visitors. It has **every fact the customer gave for it**, such as the address, all opening hours or the products. Opening hours, or the date with the start and end time of an event, belong in a section below the first one.
 - `required_keywords`: only names of people, places and products that the customer wrote, spelled the same way. No opening hours, no general words or phrases such as "Contact" or "Free entry". Leave it empty when there are none.
 - `navigation`: one or two words for each section except the first, linking to `#` and its id.
+
+## When the Request Changes an Existing Site
+The new specification replaces the old one, so it has to be complete. Keep everything the customer did not ask to change: the name, the title, the colors, the sections with their `id` and order, and every fact on the page. Put the facts of the current page into the `purpose` of their sections.
 
 ## Your answer
 

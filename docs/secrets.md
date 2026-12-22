@@ -15,5 +15,6 @@ AI-specific controls:
 
 - **One virtual key per agent.** `pm-agent`, `dev-agent` and `review-agent` each hold their own virtual key in `litellm-<agent>-key`, scoped strictly to `models: ["<agent>"]` and a budget (`max_budget: 100`).
 - **Prompt logging is controlled by one variable (metadata-only by default).** `litellm_store_prompts` defaults to `false` (`turn_off_message_logging: true`, `store_prompts_in_spend_logs: false`) with 7-day retention so neither Phoenix nor LiteLLM stores raw prompt/response text by default; see [ADR 0002](adr/0002-local-kubernetes-platform.md). Set `litellm_store_prompts = true` in `infra/terraform/modules/platform/variables.tf` (or toggle **Logs -> Settings** in the Admin UI) when debugging prompts locally.
+- **The GitHub App key stays in the macOS Keychain** (`ai-factory-github-app-pem`) and in the memory of `task run`; see [github-app.md](github-app.md).
 - **Scripts print secret names, never values.**
 - If a secret leaks, follow "A secret leaked" in the [runbook](runbook.md).

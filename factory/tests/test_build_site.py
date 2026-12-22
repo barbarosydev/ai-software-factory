@@ -19,7 +19,8 @@ from factory.agents import gateway
 from factory.contracts import (
     BuildResult,
     CheckReport,
-    CustomerIssueInput,
+    CurrentSite,
+    CustomerRequest,
     PMDecisionOutput,
     Review,
     SiteContent,
@@ -29,7 +30,7 @@ from factory.settings import Settings
 from factory.worker import TASK_QUEUE, create_worker
 from factory.workflows.build_site import BuildSite
 
-ISSUE = CustomerIssueInput(issue_number=0, issue_title="Café", issue_body="Café, +49 (0)30 1234")
+REQUEST = CustomerRequest(title="Café", body="Call +49 (0)30 1234")
 PASSED = CheckReport(passed=["gate-01"])
 CUT_OFF = None  # in place of an answer: the model stops in the middle of it
 
@@ -63,12 +64,14 @@ class Script:
         return [str(messages) for name, messages in self.requests if name == route]
 
 
-Run = Callable[[Script], tuple[BuildResult, WorkflowHistory]]
+Run = Callable[..., tuple[BuildResult, WorkflowHistory]]
 
 
 @pytest.fixture
 def run(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[Run]:
-    async def execute(script: Script) -> tuple[BuildResult, WorkflowHistory]:
+    async def execute(
+        script: Script, request: CustomerRequest
+    ) -> tuple[BuildResult, WorkflowHistory]:
         async with (
             await WorkflowEnvironment.start_local(
                 plugins=[PydanticAIPlugin()],
@@ -77,14 +80,16 @@ def run(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[Run]:
             create_worker(env.client),
         ):
             handle = await env.client.start_workflow(
-                BuildSite.run, ISSUE, id="build-test", task_queue=TASK_QUEUE
+                BuildSite.run, request, id="build-test", task_queue=TASK_QUEUE
             )
             return await handle.result(), await handle.fetch_history()
 
-    def run_script(script: Script) -> tuple[BuildResult, WorkflowHistory]:
+    def run_script(
+        script: Script, request: CustomerRequest = REQUEST
+    ) -> tuple[BuildResult, WorkflowHistory]:
         monkeypatch.setattr(gateway, "route_model", script.model)
         monkeypatch.setattr("factory.activities.site.run_browser_checks", script.browser_checks)
-        return asyncio.run(asyncio.wait_for(execute(script), timeout=60))
+        return asyncio.run(asyncio.wait_for(execute(script, request), timeout=60))
 
     yield run_script
 
@@ -176,3 +181,38 @@ def test_unclear_request_returns_the_questions(run: Run) -> None:
     result, _ = run(Script(checks=[], pm_agent=[question], dev_agent=[], review_agent=[]))
     assert result.status == "needs_clarification"
     assert result.decision.clarification_questions == ["Which language?"]
+
+
+def test_new_site_never_takes_the_folder_of_another(
+    run: Run, spec: WebsiteSpecification, content: SiteContent
+) -> None:
+    other = spec.model_copy(update={"site_slug": "cafe-sol"})
+    script = Script(
+        checks=[PASSED],
+        pm_agent=[PMDecisionOutput(status="ready", spec=s) for s in (spec, other)],
+        dev_agent=[content],
+        review_agent=[Review(summary="A calm page", findings=[])],
+    )
+    request = REQUEST.model_copy(update={"existing_sites": ["cafe-luna"]})
+    result, _ = run(script, request)
+    assert result.site_dir.endswith("sites/cafe-sol")
+    assert "'cafe-luna' is taken" in script.prompts("pm-agent")[1]
+
+
+def test_change_keeps_the_folder_and_shows_the_agents_the_site(
+    run: Run, spec: WebsiteSpecification, content: SiteContent
+) -> None:
+    renamed = spec.model_copy(update={"site_slug": "cafe-luna-new"})
+    script = Script(
+        checks=[PASSED],
+        pm_agent=[PMDecisionOutput(status="ready", spec=renamed)],
+        dev_agent=[content],
+        review_agent=[Review(summary="A calm page", findings=[])],
+    )
+    current = CurrentSite(spec_json='{"tagline": "Since 1987"}', text="Weserstraße 5")
+    request = REQUEST.model_copy(update={"target_slug": "cafe-luna", "current_site": current})
+    result, _ = run(script, request)
+    assert result.decision.spec and result.decision.spec.operation == "modify"
+    assert result.site_dir.endswith("sites/cafe-luna")
+    assert "Since 1987" in script.prompts("pm-agent")[0]
+    assert "Weserstraße 5" in script.prompts("dev-agent")[0]

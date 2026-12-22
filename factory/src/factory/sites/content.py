@@ -22,13 +22,13 @@ def missing_sections(content: SiteContent, spec: WebsiteSpecification) -> list[s
     return [section.id for section in spec.sections if section.id not in written]
 
 
-def check_content(content: SiteContent, spec: WebsiteSpecification, request: str) -> list[str]:
+def check_content(content: SiteContent, spec: WebsiteSpecification, known_facts: str) -> list[str]:
     """Return what is wrong with the texts. Every section must have content."""
     sections = [(section, content.section(section.id)) for section in spec.sections]
     return [
         *(problem for section, written in sections for problem in _check_section(section, written)),
         *_check_repeats([written for _, written in sections]),
-        *_check_contact([written for _, written in sections], request),
+        *_check_contact([written for _, written in sections], known_facts),
     ]
 
 
@@ -60,9 +60,9 @@ def _check_repeats(sections: list[SectionContent]) -> Iterator[str]:
                 yield f"section {section.id!r} repeats {contact!r}; keep it only in its own field"
 
 
-def _check_contact(sections: list[SectionContent], request: str) -> Iterator[str]:
+def _check_contact(sections: list[SectionContent], known_facts: str) -> Iterator[str]:
     """An invented phone number or email address could belong to somebody else."""
-    known = "".join(request.split()).lower()
+    known = "".join(known_facts.split()).lower()
     for section in sections:
         for contact in (section.phone, section.email):
             if "".join(contact.split()).lower() not in known:

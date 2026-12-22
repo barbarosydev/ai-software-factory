@@ -20,21 +20,32 @@ def validate_site_slug(slug: str) -> str:
     return slug
 
 
-class IssueComment(BaseModel):
-    id: int
-    author: str
+class CurrentSite(BaseModel):
+    """A site as it is on the main branch, before a change."""
+
+    spec_json: str
+    text: str = Field(description="What a visitor reads on the page")
+
+
+class CustomerRequest(BaseModel):
+    """What a customer wants: a new site, or a change to one that exists."""
+
+    title: str
     body: str
-    created_at: str
-
-
-class CustomerIssueInput(BaseModel):
-    issue_number: int
-    issue_title: str
-    issue_body: str
-    request_type: str = "new_website"
-    target_site_slug: str = ""
+    replies: list[str] = Field(default_factory=list, description="Answers to our questions")
+    target_slug: str = Field(default="", description="The folder the customer asked for")
     existing_sites: list[str] = Field(default_factory=list)
-    clarifications: list[IssueComment] = Field(default_factory=list)
+    current_site: CurrentSite | None = None
+
+    @property
+    def text(self) -> str:
+        """Everything the customer wrote."""
+        return "\n\n".join([self.title, self.body, *self.replies])
+
+    @property
+    def known_facts(self) -> str:
+        """Every text that contact data may be taken from."""
+        return self.text + (self.current_site.text if self.current_site else "")
 
 
 # Each one is an SVG file in sites/template/icons/.
@@ -185,7 +196,7 @@ class SiteContent(BaseModel):
 class DeveloperTask(BaseModel):
     """What the developer agent works from. On a repair it holds the last content and findings."""
 
-    issue: CustomerIssueInput
+    request: CustomerRequest
     spec: WebsiteSpecification
     content: SiteContent | None = None
     findings: list[str] = Field(default_factory=list)
@@ -207,7 +218,7 @@ class CheckReport(BaseModel):
 
 
 class ReviewTask(BaseModel):
-    issue: CustomerIssueInput
+    request: CustomerRequest
     draft: SiteDraft
 
 
@@ -228,3 +239,17 @@ class BuildResult(BaseModel):
     checks: CheckReport | None = None
     review: Review | None = None
     developer_error: str = Field(default="", description="Why the last answer was unusable")
+
+
+class IssueUpdate(BaseModel):
+    """The next state of an issue. Its label is the only record of where a request stands."""
+
+    issue_number: int
+    label: Literal["running", "waiting", "review", "failed", "rejected"]
+    comment: str = ""
+    close: bool = False
+
+
+class PullRequestTask(BaseModel):
+    issue_number: int
+    result: BuildResult

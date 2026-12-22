@@ -24,5 +24,5 @@ reviewer_agent = Agent(
 
 
 def reviewer_task(task: ReviewTask, screenshots: list[bytes]) -> list[UserContent]:
-    text = TASK.render(issue=task.issue, draft=task.draft)
+    text = TASK.render(request=task.request, draft=task.draft)
     return [text, *(BinaryContent(png, media_type="image/png") for png in screenshots)]

@@ -30,8 +30,8 @@ The factory is being rebuilt here as one Python application. The first version, 
 | --- | --- | --- |
 | 1. Foundation | Kubernetes platform, typed contracts, file jail, site checks, prompts, CI | Built |
 | 2. Local build | Three Pydantic AI agents in one Temporal workflow, from prompt to verified site | Built |
-| 3. GitHub loop | Issues, clarifying questions, pull requests | Next |
-| 4. In the cluster | The worker as a Kubernetes Deployment, evals for every agent | Planned |
+| 3. GitHub loop | Issues, clarifying questions, changes to a site, pull requests | Built |
+| 4. In the cluster | The worker as a Kubernetes Deployment, evals for every agent | Next |
 | 5. AKS | A second Terraform environment, see [docs/aks.md](docs/aks.md) | Planned |
 
 ## What to look at
@@ -42,6 +42,7 @@ The factory is being rebuilt here as one Python application. The first version, 
 | Kubernetes | Default-deny [network policies](infra/terraform/modules/network-policies/README.md), PostgreSQL run by an operator with one login per service, images pinned by digest |
 | Agents | Three [Pydantic AI agents](factory/src/factory/agents) with typed outputs and output validators that send mistakes back to the model; the reviewer looks at screenshots and writes notes for a person |
 | Workflow | One [Temporal workflow](factory/src/factory/workflows/build_site.py) in which every model request survives a crash, [tested](factory/tests/test_build_site.py) on a real server and replayed |
+| GitHub | [Issues](factory/src/factory/activities/issues.py) in, [pull requests](factory/src/factory/activities/pull_request.py) out, with labels as the only state and a GitHub App that can write to one repo ([why](docs/adr/0007-github-loop.md)) |
 | Page template | [Jinja2 templates](factory/src/factory/sites/template) for all of the HTML, with colors [corrected](factory/src/factory/sites/color.py) to WCAG contrast; the model writes only plain texts |
 | Python | Pydantic [contracts](factory/src/factory/contracts.py), a [file jail](factory/src/factory/sites/sandbox.py) for the agents, strict mypy |
 | Policy as code | [Conftest rules](infra/policy/README.md) that turn the written rules into checks |
@@ -72,6 +73,8 @@ task build -- "A page for a small bakery in Berlin-Wedding with opening hours an
 ```
 
 The command prints where the page is, what the checks and the reviewer said, and a link to follow the workflow. Traces are in Phoenix.
+
+To work on the issues of `ai-factory-websites` instead, set up the [GitHub App](docs/github-app.md) once and run `task run`.
 
 `task down` stops the platform and keeps the data. `task --list` shows every command.
 

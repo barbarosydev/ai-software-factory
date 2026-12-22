@@ -1,10 +1,16 @@
 Write the content of the website for this customer:
 
-{{ task.issue.issue_body | untrusted("customer_request") }}
+{{ task.request.text | untrusted("customer_request") }}
 
 This is the specification:
 
 {{ task.spec.model_dump_json(indent=2) | untrusted("specification") }}
+{% if task.request.current_site %}
+
+The site is online already. Its text is below. Keep the wording and every fact, and change only what the customer asked for:
+
+{{ task.request.current_site.text | untrusted("current_page") }}
+{% endif %}
 {% if task.content %}
 
 This is the current content:

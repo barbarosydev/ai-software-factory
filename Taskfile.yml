@@ -89,7 +89,12 @@ tasks:
   build:
     desc: "Build one website from a prompt, e.g. task build -- 'A page for a bakery in Berlin' --slug bakery"
     cmds:
-      - ./scripts/build.sh {{.CLI_ARGS}}
+      - ./scripts/factory.sh build {{.CLI_ARGS}}
+
+  run:
+    desc: Work on the issues of ai-factory-websites until stopped with Ctrl+C
+    cmds:
+      - ./scripts/factory.sh run
 
   test:
     desc: Run the Python application tests (factory/), e.g. task test -- -k sandbox

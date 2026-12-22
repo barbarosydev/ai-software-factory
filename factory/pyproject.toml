@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Pydantic AI agents that plan, build and review websites, run by Temporal"
 requires-python = ">=3.12,<3.14"
 dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "githubkit[auth-app]>=0.18.0",
     "jinja2>=3.1.6",
     "openinference-instrumentation-pydantic-ai>=0.1.44",
     "opentelemetry-exporter-otlp-proto-http>=1.46.2",
