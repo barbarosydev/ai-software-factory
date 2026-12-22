@@ -38,7 +38,7 @@ def _check_section(spec: SectionSpec, content: SectionContent) -> Iterator[str]:
         yield f"section {spec.id!r} is empty"
     for keyword in spec.required_keywords:
         if keyword.lower() not in text.lower():
-            yield f"section {spec.id!r} does not mention {keyword!r}"
+            yield f"section {spec.id!r} must contain exactly these words: {keyword!r}"
     if match := PLACEHOLDER.search(text):
         yield f"section {spec.id!r} has the placeholder {match.group()!r}; write real content"
     if match := MARKUP.search(text):
@@ -46,14 +46,16 @@ def _check_section(spec: SectionSpec, content: SectionContent) -> Iterator[str]:
 
 
 def _check_repeats(sections: list[SectionContent]) -> Iterator[str]:
-    names = Counter(item.name for section in sections for item in section.items)
-    for name, count in names.items():
-        if count > 1:
-            yield f"the item {name!r} is on the page {count} times; keep it in one section"
+    names = [item.name for section in sections for item in section.items]
+    cells = [cell for s in sections for row in s.rows for cell in (row.label, row.value)]
+    counts = Counter(names + cells)
+    for name in dict.fromkeys(names):  # not a set: a workflow needs a fixed order
+        if counts[name] > 1:
+            yield f"{name!r} is on the page {counts[name]} times; keep it in one place"
 
     page = "\n".join(text for section in sections for text in section.texts())
     contacts = [c for s in sections for c in (s.address, s.phone, s.email) if c.strip()]
-    for contact in dict.fromkeys(contacts):  # not a set: a workflow needs a fixed order
+    for contact in dict.fromkeys(contacts):
         if page.count(contact) > 1:
             yield f"{contact!r} is on the page more than once; keep it only in its own field"
 

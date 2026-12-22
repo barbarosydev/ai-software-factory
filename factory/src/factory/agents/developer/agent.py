@@ -26,8 +26,8 @@ developer_agent = Agent(
 def require_sound_content(ctx: RunContext[DeveloperTask], content: SiteContent) -> SiteContent:
     """Send mistakes straight back to the model, before a browser is started.
 
-    On the last try only a missing section is still an error. The browser checks and the
-    reviewer report everything else, and the next attempt starts from there.
+    On the last try only a missing section is still an error. The browser checks
+    report what matters of the rest, and the next attempt starts from there.
     """
     if missing := missing_sections(content, ctx.deps.spec):
         raise ModelRetry(f"Answer again with all sections. Missing: {', '.join(missing)}")

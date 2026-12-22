@@ -6,7 +6,6 @@ from pydantic import ValidationError
 from factory.contracts import (
     NavLinkSpec,
     PMDecisionOutput,
-    Review,
     SectionSpec,
     WebsiteSpecification,
     validate_site_slug,
@@ -56,7 +55,9 @@ def test_navigation_must_lead_to_a_section() -> None:
         WebsiteSpecification.model_validate(spec)
 
 
-@pytest.mark.parametrize(("approved", "findings"), [(True, ["No prices"]), (False, [])])
-def test_review_must_match_its_findings(approved: bool, findings: list[str]) -> None:
-    with pytest.raises(ValidationError):
-        Review(summary="A page", findings=findings, approved=approved)
+@pytest.mark.parametrize("heading", ["", " ", ":"])
+def test_heading_must_be_readable(heading: str) -> None:
+    spec = _sample_spec().model_dump()
+    spec["sections"][2]["heading"] = heading
+    with pytest.raises(ValidationError, match="not a title"):
+        WebsiteSpecification.model_validate(spec)

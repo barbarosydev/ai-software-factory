@@ -2,7 +2,7 @@
 
 import pytest
 
-from factory.contracts import Item, SiteContent, WebsiteSpecification
+from factory.contracts import Item, Row, SiteContent, WebsiteSpecification
 from factory.sites.content import check_content, missing_sections
 from factory.sites.page import render_site
 
@@ -22,7 +22,7 @@ def test_missing_section_is_named(spec: WebsiteSpecification, content: SiteConte
 @pytest.mark.parametrize(
     ("text", "problem"),
     [
-        ("In Berlin", "does not mention 'Neukölln'"),
+        ("In Berlin", "must contain exactly these words: 'Neukölln'"),
         ("Neukölln, call +49 30 [Phone Number]", "placeholder '[Phone Number]'"),
         ("Neukölln TODO", "placeholder 'TODO'"),
         ("<b>Neukölln</b>", "contains '<b>'"),
@@ -40,10 +40,11 @@ def test_problem_is_named(
 def test_everything_is_said_once(spec: WebsiteSpecification, content: SiteContent) -> None:
     hero, menu, hours = content.sections
     hero.items = menu.items
+    hours.rows = [Row(label="15:00", value="Cake")]
     hours.address = "Weserstraße 5"
     hours.paragraphs = ["Visit us at Weserstraße 5."]
     assert check_content(content, spec, REQUEST) == [
-        "the item 'Cake' is on the page 2 times; keep it in one section",
+        "'Cake' is on the page 3 times; keep it in one place",
         "'Weserstraße 5' is on the page more than once; keep it only in its own field",
     ]
 

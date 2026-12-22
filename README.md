@@ -7,7 +7,7 @@ flowchart LR
   issue["Issue in<br/>ai-factory-websites"] --> wf
   subgraph repo["This repo"]
     subgraph app["factory/ (Python)"]
-      wf["Temporal workflow"] --> pm["PM agent"] --> dev["Developer agent"] --> checks["Browser checks"] --> rev["Reviewer agent"]
+      wf["Temporal workflow"] --> pm["PM agent"] --> dev["Developer agent"] --> checks["Browser checks"] --> rev["Reviewer agent (notes)"]
       checks -- "fix, up to 3 attempts" --> dev
     end
     subgraph k8s["Kubernetes (infra/)"]
@@ -40,7 +40,7 @@ The factory is being rebuilt here as one Python application. The first version, 
 | --- | --- |
 | Terraform | Modules with their own tests, combined by one [platform module](infra/terraform/modules/platform/README.md) that every environment calls, write-only secrets that never reach state, providers locked for three platforms |
 | Kubernetes | Default-deny [network policies](infra/terraform/modules/network-policies/README.md), PostgreSQL run by an operator with one login per service, images pinned by digest |
-| Agents | Three [Pydantic AI agents](factory/src/factory/agents) with typed outputs and output validators that send mistakes back to the model; the reviewer looks at screenshots |
+| Agents | Three [Pydantic AI agents](factory/src/factory/agents) with typed outputs and output validators that send mistakes back to the model; the reviewer looks at screenshots and writes notes for a person |
 | Workflow | One [Temporal workflow](factory/src/factory/workflows/build_site.py) in which every model request survives a crash, [tested](factory/tests/test_build_site.py) on a real server and replayed |
 | Page template | [Jinja2 templates](factory/src/factory/sites/template) for all of the HTML, with colors [corrected](factory/src/factory/sites/color.py) to WCAG contrast; the model writes only plain texts |
 | Python | Pydantic [contracts](factory/src/factory/contracts.py), a [file jail](factory/src/factory/sites/sandbox.py) for the agents, strict mypy |

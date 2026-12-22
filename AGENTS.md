@@ -5,7 +5,7 @@ An AI software factory: Pydantic AI agents turn GitHub issues into verified stat
 ## Architecture
 
 - `factory/` is the only application. It is Python: Pydantic AI for the agents, Temporal for the workflow. See the README for what is built so far.
-- One workflow, `BuildSite`: PM agent, then up to three rounds of developer agent, browser checks and reviewer agent. Browser checks run as plain code, from a checkout of `ai-factory-websites`.
+- One workflow, `BuildSite`: PM agent, then up to three rounds of developer agent and browser checks, then notes from the reviewer agent for the person who decides. Browser checks run as plain code, from a checkout of `ai-factory-websites`.
 - The k3d cluster `ai-software-factory` runs in Docker Desktop (`infra/k3d/config.yaml`). Terraform (`infra/terraform/environments/local`, which calls `infra/terraform/modules/platform`) installs PostgreSQL, LiteLLM, Temporal and Arize Phoenix in namespace `ai-platform`.
 - Ollama runs natively on the Mac for the GPU. LiteLLM reaches it only through the `ollama` Service. Routes: pm-agent on gemma4:12b, dev-agent and review-agent on gemma4:e4b.
 - Decisions and their reasons: `docs/adr/`.

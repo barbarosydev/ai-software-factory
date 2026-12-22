@@ -62,7 +62,7 @@ def describe(result: BuildResult, settings: Settings) -> str:
         lines.append(f"Browser checks: {len(result.checks.passed)} passed, {failed} failed")
         lines += [f"  - {finding}" for finding in result.checks.findings]
     if result.review:
-        lines.append(f"Review: {result.review.summary}")
+        lines.append(f"Reviewer's notes, please check them: {result.review.summary}")
         lines += [f"  - {finding}" for finding in result.review.findings]
     if result.developer_error:
         lines.append(f"The last answer of the developer was unusable: {result.developer_error}")

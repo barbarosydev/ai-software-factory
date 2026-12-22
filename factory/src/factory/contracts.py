@@ -95,8 +95,11 @@ class WebsiteSpecification(BaseModel):
     @model_validator(mode="after")
     def validate_invariants(self) -> WebsiteSpecification:
         validate_site_slug(self.site_slug)
-        if not self.page_title.strip():
-            raise ValueError("page_title must not be empty")
+        headings = [section.heading for section in self.sections]
+        labels = [link.label for link in self.navigation]
+        for title in (self.business_name, self.page_title, *headings, *labels):
+            if not any(character.isalnum() for character in title):
+                raise ValueError(f"{title!r} is not a title a visitor can read")
         for color in (
             self.theme.primary_color,
             self.theme.background_color,
@@ -111,8 +114,6 @@ class WebsiteSpecification(BaseModel):
             if sec.id in seen:
                 raise ValueError(f"duplicate section id {sec.id!r}")
             seen.add(sec.id)
-            if not sec.heading.strip():
-                raise ValueError(f"section {sec.id!r} heading must not be empty")
         for link in self.navigation:
             if link.href.removeprefix("#") not in seen:
                 raise ValueError(f"navigation link {link.href!r} must be # and the id of a section")
@@ -209,21 +210,14 @@ class ReviewTask(BaseModel):
 
 
 class Review(BaseModel):
-    """The verdict of the reviewer agent. The model describes the page first, then decides."""
+    """What the reviewer agent noticed. A person reads it and decides."""
 
     summary: str
     findings: list[str]
-    approved: bool
-
-    @model_validator(mode="after")
-    def validate_findings(self) -> Review:
-        if self.approved == bool(self.findings):
-            raise ValueError("reject a page with findings, and approve one without")
-        return self
 
 
 class BuildResult(BaseModel):
-    """How a build ended. Only `verified` means that the checks passed and the reviewer agreed."""
+    """How a build ended. `verified` means that all browser checks passed."""
 
     status: Literal["verified", "failed", "needs_clarification", "rejected"]
     decision: PMDecisionOutput

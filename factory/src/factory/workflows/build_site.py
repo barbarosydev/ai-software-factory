@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from temporalio import workflow
 from temporalio.common import RetryPolicy
+from temporalio.exceptions import ActivityError
 
 with workflow.unsafe.imports_passed_through():
     from pydantic_ai.durable_exec.temporal import PydanticAIWorkflow
@@ -16,6 +17,7 @@ with workflow.unsafe.imports_passed_through():
         BuildResult,
         CustomerIssueInput,
         DeveloperTask,
+        Review,
         ReviewTask,
         SiteDraft,
     )
@@ -27,7 +29,7 @@ RETRY = RetryPolicy(maximum_attempts=3)
 # A bug in workflow code should end the build, not leave it waiting for a fixed worker.
 @workflow.defn(failure_exception_types=[Exception])
 class BuildSite(PydanticAIWorkflow):
-    """PM, then up to three rounds of developer, browser checks and reviewer."""
+    """PM, up to three rounds of developer and browser checks, then the reviewer's notes."""
 
     __pydantic_ai_agents__ = (pm_agent, developer_agent)
 
@@ -56,7 +58,6 @@ class BuildSite(PydanticAIWorkflow):
             task.content = content
             draft = SiteDraft(build_id=build_id, spec=task.spec, content=content)
 
-            result.review = None
             result.checks = await workflow.execute_activity(
                 check_site,
                 draft,
@@ -64,17 +65,21 @@ class BuildSite(PydanticAIWorkflow):
                 retry_policy=RETRY,
             )
             task.findings = result.checks.findings
-            if task.findings:
-                continue
+            if not task.findings:
+                result.status = "verified"
+                result.review = await self.review(ReviewTask(issue=issue, draft=draft))
+                break
+        return result
 
-            result.review = await workflow.execute_activity(
+    async def review(self, task: ReviewTask) -> Review | None:
+        """Ask for notes on a page that passed. Without them it is still a good page."""
+        try:
+            return await workflow.execute_activity(
                 review_site,
-                ReviewTask(issue=issue, draft=draft),
+                task,
                 start_to_close_timeout=timedelta(minutes=10),
                 retry_policy=RETRY,
             )
-            if result.review.approved:
-                result.status = "verified"
-                return result
-            task.findings = result.review.findings
-        return result
+        except ActivityError as error:
+            workflow.logger.warning("No review: %s", error.cause)
+            return None
