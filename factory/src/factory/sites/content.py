@@ -13,6 +13,7 @@ from factory.contracts import SectionContent, SectionSpec, SiteContent, WebsiteS
 PLACEHOLDER = re.compile(
     r"(?i:lorem ipsum|dolor sit amet|placeholder)|\b(?:TODO|TBD|FIXME)\b|\[[^\]]+\]"
 )
+PRICE = re.compile(r"(\d+(?:[.,]\d+)?) ?(?:€|EUR\b|Euro\b)", re.I)
 MARKUP = re.compile(r"</?[a-z][^>]*>|\*\*", re.I)
 
 
@@ -29,6 +30,16 @@ def check_content(content: SiteContent, spec: WebsiteSpecification, known_facts:
         *(problem for section, written in sections for problem in _check_section(section, written)),
         *_check_repeats([written for _, written in sections]),
         *_check_contact([written for _, written in sections], known_facts),
+    ]
+
+
+def missing_prices(content: SiteContent, request: str) -> list[str]:
+    """Name the prices of the request that the page does not have."""
+    texts = " ".join(content.texts())
+    return [
+        f"the customer wrote {match.group()!r}, and it is not on the page"
+        for match in PRICE.finditer(request)
+        if not re.search(rf"(?<![\d.,]){re.escape(match.group(1))}(?!\d)", texts)
     ]
 
 

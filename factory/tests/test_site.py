@@ -3,7 +3,7 @@
 import pytest
 
 from factory.contracts import Item, Row, SiteContent, WebsiteSpecification
-from factory.sites.content import check_content, missing_sections
+from factory.sites.content import check_content, missing_prices, missing_sections
 from factory.sites.page import render_site
 
 REQUEST = "A page for my café. Call +49 (0)30 1234."
@@ -55,6 +55,14 @@ def test_address_has_only_words_of_the_customer(
     request = REQUEST + " Weserstraße 5 in Berlin"
     assert check_content(content, spec, request) == [
         "the customer did not write 'Weserstrae'; copy the address exactly"
+    ]
+
+
+def test_price_of_the_customer_must_be_on_the_page(content: SiteContent) -> None:
+    assert missing_prices(content, "Cake for 4.50 €, open from 8") == []
+    assert missing_prices(content, "Cake for 50 €, tea 5 EUR") == [
+        "the customer wrote '50 €', and it is not on the page",
+        "the customer wrote '5 EUR', and it is not on the page",
     ]
 
 

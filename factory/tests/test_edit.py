@@ -50,6 +50,7 @@ def test_sections_follow_the_specification(
     ("changes", "problem"),
     [
         (edit(("menu", "Pie", "Tart")), "section 'menu' has no text 'Pie'"),
+        (edit(("menu", "Cake", "Cake")), "replaced by the same text"),
         (edit(("team", "Ana", "Eva")), "section 'team' has no text 'Ana'"),
         (edit(add=[{"id": "team"}]), "there is no section 'team'"),
         (edit(add=[{"id": "hours", "phone": "110"}]), "use `replace` to change it"),

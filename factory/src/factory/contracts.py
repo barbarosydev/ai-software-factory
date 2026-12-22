@@ -210,9 +210,10 @@ class CustomerRequest(BaseModel):
     @property
     def known_facts(self) -> str:
         """Every text that contact data may be taken from."""
-        return "\n".join(
-            [self.text, *(self.current_site.content.texts() if self.current_site else [])]
-        )
+        if not self.current_site:
+            return self.text
+        spec, content = self.current_site.spec, self.current_site.content
+        return "\n".join([self.text, spec.model_dump_json(), *content.texts()])
 
 
 class DeveloperTask(BaseModel):

@@ -204,13 +204,13 @@ def test_new_site_never_takes_the_folder_of_another(
 def test_only_words_that_somebody_wrote_are_required(
     run: Run, spec: WebsiteSpecification, content: SiteContent
 ) -> None:
-    def required(request: CustomerRequest, *answers: BaseModel) -> list[str]:
+    def required(request: CustomerRequest, *edits: ContentEdit) -> list[str]:
         asked = spec.model_copy(deep=True)
         asked.sections[0].required_keywords += ["StraÎe 5", "Straße 5"]
         script = Script(
             checks=[PASSED],
-            pm_agent=[PMDecisionOutput(status="ready", spec=asked)],
-            dev_agent=answers,
+            pm_agent=[PMDecisionOutput(status="ready", spec=asked), *edits],
+            dev_agent=[written],
             review_agent=[Review(summary="A calm page", findings=[])],
         )
         result, _ = run(script, request)
@@ -220,7 +220,7 @@ def test_only_words_that_somebody_wrote_are_required(
     request = REQUEST.model_copy(update={"body": "Neukölln, Straße 5, call +49 (0)30 1234"})
     written = content.model_copy(deep=True)
     written.sections[0].paragraphs = ["In Neukölln, Straße 5"]
-    assert required(request, written) == ["Neukölln", "Straße 5"]
+    assert required(request) == ["Neukölln", "Straße 5"]
 
     current = CurrentSite(spec=spec, content=content)
     change = request.model_copy(update={"target_slug": "cafe-luna", "current_site": current})
@@ -235,8 +235,10 @@ def test_change_edits_the_texts_of_the_site(
     longer = Replacement(section_id="hours", old="8:00 to 18:00", new="8:00 to 19:00")
     script = Script(
         checks=[PASSED],
-        pm_agent=[PMDecisionOutput(status="ready", spec=renamed)],
-        dev_agent=[ContentEdit(replace=[change], add=[]) for change in (unknown, longer)],
+        pm_agent=[
+            PMDecisionOutput(status="ready", spec=renamed),
+            *(ContentEdit(replace=[change], add=[]) for change in (unknown, longer)),
+        ],
         review_agent=[Review(summary="A calm page", findings=[])],
     )
     current = CurrentSite(spec=spec, content=content)
@@ -244,9 +246,9 @@ def test_change_edits_the_texts_of_the_site(
     result, _ = run(script, request)
     assert result.decision.spec and result.decision.spec.operation == "modify"
     assert result.site_dir.endswith("sites/cafe-luna")
-    for route in ("pm-agent", "dev-agent"):
-        assert "Lemon cake" in script.prompts(route)[0]
-    assert "section 'hours' has no text '8 to 18'" in script.prompts("dev-agent")[1]
+    decide, first_edit, second_edit = script.prompts("pm-agent")
+    assert "Lemon cake" in decide and "Lemon cake" in first_edit
+    assert "section 'hours' has no text '8 to 18'" in second_edit
 
     stored = (settings.builds_dir / result.site_dir / "content.json").read_text(encoding="utf-8")
     expected = content.model_copy(deep=True)

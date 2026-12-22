@@ -23,6 +23,8 @@ def apply_edit(content: SiteContent, edit: ContentEdit, spec: WebsiteSpecificati
         section = sections.get(change.section_id)
         if section is None or change.old not in section.texts():
             problems.append(f"section {change.section_id!r} has no text {change.old!r}")
+        elif change.old == change.new:
+            problems.append(f"{change.old!r} is replaced by the same text")
         else:
             sections[section.id] = _replace(section, change)
     for new in edit.add:

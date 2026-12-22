@@ -24,7 +24,7 @@ pm_agent = Agent(
 def settle_decision(
     ctx: RunContext[CustomerRequest], decision: PMDecisionOutput
 ) -> PMDecisionOutput:
-    """Let the request decide what the model must not: the folder, and the required words."""
+    """Let the request decide what the model must not: folder, footer and required words."""
     request, spec = ctx.deps, decision.spec
     if spec is None:
         return decision
@@ -32,6 +32,8 @@ def settle_decision(
     spec.site_slug = request.target_slug or spec.site_slug
     if spec.operation == "create" and spec.site_slug in request.existing_sites:
         raise ModelRetry(f"The site_slug {spec.site_slug!r} is taken. Choose another one.")
+    if spec.operation == "create":
+        spec.footer_text = f"© {spec.business_name}"
     _settle_keywords(request, spec)
     return decision
 
