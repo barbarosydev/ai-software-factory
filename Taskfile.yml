@@ -1,0 +1,107 @@
+# Thin task runner: every task calls one script in scripts/, where the logic lives.
+# `task --list` prints every task with its description.
+version: "3"
+
+tasks:
+  default:
+    cmds:
+      - task --list
+    silent: true
+
+  up:
+    desc: Start Ollama, check prerequisites, create or resume the cluster, apply Terraform, and run task doctor
+    cmds:
+      - ./scripts/up.sh
+
+  plan:
+    desc: Run Terraform plan for the local environment
+    cmds:
+      - ./scripts/terraform.sh plan {{.CLI_ARGS}}
+
+  apply:
+    desc: Apply Terraform for the local environment
+    cmds:
+      - ./scripts/terraform.sh apply {{.CLI_ARGS}}
+
+  down:
+    desc: Stop the cluster and unload Ollama models; all data is kept
+    cmds:
+      - ./scripts/down.sh
+
+  restart:
+    desc: down, then up
+    cmds:
+      - ./scripts/down.sh
+      - ./scripts/up.sh
+
+  stop:cluster:
+    desc: Stop only the k3d cluster; data is kept
+    cmds:
+      - ./scripts/cluster-stop.sh
+
+  stop:ollama:
+    desc: Unload models and quit only Ollama
+    cmds:
+      - ./scripts/ollama.sh stop
+
+  status:
+    desc: Show the cluster, pods, loaded models and URLs
+    cmds:
+      - ./scripts/status.sh
+
+  access:
+    desc: "Show UIs, secret names and API commands; -- --copy <target> copies a key; -- --open [litellm|temporal|phoenix|all] opens UIs"
+    cmds:
+      - ./scripts/access.sh {{.CLI_ARGS}}
+
+  logs:
+    desc: "Inspect or stream logs for a platform component (litellm|temporal|phoenix|postgres|ollama|cnpg), e.g. task logs -- litellm -f"
+    cmds:
+      - ./scripts/logs.sh {{.CLI_ARGS}}
+
+  clean:
+    desc: Delete the cluster, the project kubeconfig and Terraform state; databases are lost
+    prompt: This deletes the ai-software-factory cluster and all its data. Continue?
+    cmds:
+      - ./scripts/cluster-clean.sh
+
+  clean:all:
+    desc: Delete the cluster, Terraform state and caches, and optionally remove the Ollama models
+    prompt: This deletes the ai-software-factory cluster, Terraform state and caches. Continue?
+    cmds:
+      - ./scripts/clean-all.sh {{.CLI_ARGS}}
+
+  doctor:
+    desc: "Full health check across all suites; supports -- --fast, -- --only <suites>, and -- --json"
+    cmds:
+      - ./scripts/doctor.sh {{.CLI_ARGS}}
+
+  state:check:
+    desc: Check that Terraform state holds no secret values (prints a count only)
+    cmds:
+      - ./scripts/state-check.sh {{.CLI_ARGS}}
+
+  doctor:prereqs:
+    desc: Check tools, versions, Docker resources, Ollama models, proxy and free ports
+    cmds:
+      - ./scripts/doctor-prereqs.sh {{.CLI_ARGS}}
+
+  test:
+    desc: Run the Python application tests (factory/), e.g. task test -- -k sandbox
+    cmds:
+      - ./scripts/test.sh {{.CLI_ARGS}}
+
+  lint:
+    desc: Terraform fmt, validate, tflint, terraform-docs and module tests; shellcheck; ruff; mypy; JSON/YAML; Conftest policies; actionlint; doc checks
+    cmds:
+      - ./scripts/lint.sh
+
+  ci:
+    desc: task lint, the test suites and a gitleaks secret scan; pre-commit and GitHub Actions both run it
+    cmds:
+      - ./scripts/ci.sh {{.CLI_ARGS}}
+
+  kube:
+    desc: "Run kubectl against the project kubeconfig only, e.g. task kube -- get pods -A"
+    cmds:
+      - ./scripts/kube.sh {{.CLI_ARGS}}

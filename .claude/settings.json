@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(task)",
+      "Bash(task --list)",
+      "Bash(task doctor*)",
+      "Bash(task status*)",
+      "Bash(task access*)",
+      "Bash(task lint*)",
+      "Bash(task ci*)",
+      "Bash(task test*)",
+      "Bash(task plan*)",
+      "Bash(task down*)",
+      "Bash(task stop:*)",
+      "Bash(task kube -- get *)",
+      "Bash(task kube -- describe *)",
+      "Bash(task kube -- logs *)",
+      "Bash(task kube -- top *)",
+      "Bash(task kube -- events *)",
+      "Bash(terraform fmt*)",
+      "Bash(terraform -chdir=* fmt*)",
+      "Bash(terraform validate*)",
+      "Bash(terraform -chdir=* validate*)",
+      "Bash(terraform -chdir=* init*)",
+      "Bash(terraform -chdir=* plan*)",
+      "Bash(terraform version)",
+      "Bash(tflint*)",
+      "Bash(terraform-docs *)",
+      "Bash(shellcheck *)",
+      "Bash(temporal --version)",
+      "Bash(temporal operator cluster health*)",
+      "Bash(temporal operator namespace describe*)",
+      "Bash(temporal operator namespace list*)",
+      "Bash(temporal workflow list*)",
+      "Bash(temporal workflow describe*)",
+      "Bash(temporal workflow count*)",
+      "Bash(temporal workflow show*)",
+      "Bash(temporal task-queue describe*)",
+      "Bash(ollama list)",
+      "Bash(ollama ps)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch --show-current)",
+      "Bash(scripts/tests/hooks/run.sh)",
+      "Bash(scripts/tests/lib/run.sh)",
+      "Bash(scripts/tests/state/run.sh)",
+      "Bash(mise ls*)",
+      "Bash(mise --version)",
+      "Bash(task state:check*)"
+    ],
+    "ask": [
+      "Bash(task up*)",
+      "Bash(task restart*)",
+      "Bash(task apply*)",
+      "Bash(task clean*)",
+      "Bash(task kube*)",
+      "Bash(terraform apply*)",
+      "Bash(terraform -chdir=* apply*)",
+      "Bash(terraform destroy*)",
+      "Bash(terraform -chdir=* destroy*)",
+      "Bash(terraform import*)",
+      "Bash(terraform -chdir=* import*)",
+      "Bash(ollama pull *)",
+      "Bash(ollama rm *)",
+      "Bash(temporal workflow *)",
+      "Bash(temporal operator *)",
+      "Bash(temporal activity *)",
+      "Bash(temporal schedule *)",
+      "Bash(temporal batch *)",
+      "Bash(k3d *)",
+      "Bash(git push*)"
+    ],
+    "deny": [
+      "Read(**/*.tfstate)",
+      "Read(**/*.tfstate.*)",
+      "Read(**/*.tfplan)",
+      "Read(**/*.tfvars)",
+      "Read(**/*.tfvars.json)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(./.kube/**)",
+      "Read(~/.kube/**)",
+      "Edit(**/*.tfstate)",
+      "Edit(**/*.tfstate.*)",
+      "Edit(**/*.tfplan)",
+      "Edit(**/*.tfvars)",
+      "Edit(**/*.tfvars.json)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Edit(./.kube/**)",
+      "Edit(~/.kube/**)",
+      "Write(**/*.tfstate)",
+      "Write(**/*.tfstate.*)",
+      "Write(**/*.tfplan)",
+      "Write(**/*.tfvars)",
+      "Write(**/*.tfvars.json)",
+      "Write(**/.env)",
+      "Write(**/.env.*)",
+      "Write(./.kube/**)",
+      "Write(~/.kube/**)",
+      "Read(~/.docker/config.json)",
+      "Bash(terraform state*)",
+      "Bash(terraform -chdir=* state*)",
+      "Bash(terraform show*)",
+      "Bash(terraform -chdir=* show*)",
+      "Bash(terraform output*)",
+      "Bash(terraform -chdir=* output*)",
+      "Bash(terraform console*)",
+      "Bash(kubectx*)",
+      "Bash(kubens*)",
+      "Bash(kubectl config use-context*)",
+      "Bash(temporal server*)"
+    ]
+  },
+  "enabledMcpjsonServers": ["terraform"],
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-context.sh" }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/kube-guard.py" },
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/branch-guard.sh" },
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/agent-guard.sh" }
+        ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/secret-guard.sh" }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/terraform-fmt.sh" }
+        ]
+      }
+    ]
+  }
+}
