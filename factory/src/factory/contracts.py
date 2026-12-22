@@ -41,7 +41,7 @@ class ThemeSpec(BaseModel):
     primary_color: str = "#2C1A12"
     background_color: str = "#FAF6F0"
     accent_color: str = "#C87D44"
-    font_pairing: str = "Georgia, serif + system-ui, sans-serif"
+    heading_font: Literal["serif", "sans-serif"] = "serif"
 
 
 class NavLinkSpec(BaseModel):
@@ -54,7 +54,6 @@ class SectionSpec(BaseModel):
     heading: str
     purpose: str = ""
     required_keywords: list[str] = Field(default_factory=list)
-    required_elements: list[str] = Field(default_factory=list)
 
 
 class WebsiteSpecification(BaseModel):
@@ -62,12 +61,14 @@ class WebsiteSpecification(BaseModel):
     site_slug: str
     operation: Literal["create", "modify"] = "create"
     category: str = "Local Business"
-    page_title: str
+    language: str = Field(default="en", pattern=r"^[a-z]{2}$")
+    business_name: str = Field(min_length=1)
+    page_title: str = Field(min_length=1)
     tagline: str = ""
     theme: ThemeSpec = Field(default_factory=ThemeSpec)
-    navigation: list[NavLinkSpec] = Field(default_factory=list)
+    navigation: list[NavLinkSpec] = Field(min_length=1)
     sections: list[SectionSpec] = Field(min_length=3, max_length=8)
-    footer_text: str = ""
+    footer_text: str = Field(min_length=1)
 
     @model_validator(mode="after")
     def validate_invariants(self) -> WebsiteSpecification:
@@ -90,6 +91,9 @@ class WebsiteSpecification(BaseModel):
             seen.add(sec.id)
             if not sec.heading.strip():
                 raise ValueError(f"section {sec.id!r} heading must not be empty")
+        for link in self.navigation:
+            if link.href.removeprefix("#") not in seen:
+                raise ValueError(f"navigation link {link.href!r} must be # and the id of a section")
         return self
 
 
@@ -110,29 +114,25 @@ class PMDecisionOutput(BaseModel):
         return self
 
 
-class SiteBundle(BaseModel):
-    """The files of a website, as the developer agent returns them."""
+class SectionContent(BaseModel):
+    id: str = Field(description="The id of the section in the specification")
+    html: str = Field(description="The HTML below the heading of the section")
 
-    index_html: str = Field(description="The complete index.html, or empty to keep it")
-    styles_css: str = Field(description="The complete styles.css, or empty to keep it")
-    script_js: str = Field(description="The complete script.js, or empty to keep it")
-    summary: str = Field(description="One sentence about what you built or changed")
 
-    def files(self) -> dict[str, str]:
-        """Return the files that have content, by name."""
-        contents = {
-            "index.html": self.index_html,
-            "styles.css": self.styles_css,
-            "script.js": self.script_js,
-        }
-        return {name: text for name, text in contents.items() if text.strip()}
+class SiteContent(BaseModel):
+    """What the developer agent writes. The page template adds everything else."""
+
+    sections: list[SectionContent]
+    hero_svg: str = Field(description="One inline <svg> drawing for the first section, or empty")
+    css: str = Field(description="Extra styles for the classes you added, or empty")
 
 
 class DeveloperTask(BaseModel):
-    """What the developer agent works from. On a repair it holds the current files and findings."""
+    """What the developer agent works from. On a repair it holds the last content and findings."""
 
+    issue: CustomerIssueInput
     spec: WebsiteSpecification
-    files: dict[str, str] = Field(default_factory=dict)
+    content: SiteContent | None = None
     findings: list[str] = Field(default_factory=list)
 
 

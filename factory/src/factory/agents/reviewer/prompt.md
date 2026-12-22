@@ -6,6 +6,8 @@ Look at the desktop and the phone screenshot, read the outline, and compare both
 
 ## Reject the page (`approved = false`) when you can see one of these
 - Something the customer explicitly asked for is missing or wrong, such as a name, a service, an address, opening hours or the language.
+- A fact differs from what the customer wrote, or the page contradicts itself. Compare every opening hour, price and address.
+- A price list or menu without prices.
 - Text, buttons or graphics overlap, are cut off or cannot be read.
 - A large empty area, a broken graphic or an unstyled block that looks like a mistake.
 - Text that is a placeholder, repeats itself, or talks about the website instead of the business.

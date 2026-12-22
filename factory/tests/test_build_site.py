@@ -22,7 +22,7 @@ from factory.contracts import (
     CustomerIssueInput,
     PMDecisionOutput,
     Review,
-    SiteBundle,
+    SiteContent,
     WebsiteSpecification,
 )
 from factory.settings import Settings
@@ -90,21 +90,15 @@ def run(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[Run]:
 
 
 def test_every_kind_of_finding_reaches_the_developer(
-    run: Run, settings: Settings, spec: WebsiteSpecification, bundle: SiteBundle
+    run: Run, settings: Settings, spec: WebsiteSpecification, content: SiteContent
 ) -> None:
-    unsound = bundle.model_copy(
-        update={"index_html": bundle.index_html.replace("Neukölln", "Berlin")}
-    )
-    unchanged = SiteBundle(index_html="", styles_css="", script_js="", summary="")
+    unsound = content.model_copy(deep=True)
+    unsound.sections[0].html = "<p>In Berlin</p>"
+    improved = content.model_copy(update={"css": ".menu { margin: 0; }"})
     script = Script(
         checks=[CheckReport(findings=["gate-07: too wide"]), PASSED, PASSED],
         pm_agent=[PMDecisionOutput(status="ready", spec=spec)],
-        dev_agent=[
-            unsound,
-            bundle,
-            unchanged.model_copy(update={"script_js": "// menu"}),
-            unchanged,
-        ],
+        dev_agent=[unsound, content, content, improved],
         review_agent=[
             Review(approved=False, summary="Almost", findings=["The hours are missing"]),
             Review(approved=True, summary="A calm page", findings=[]),
@@ -115,8 +109,8 @@ def test_every_kind_of_finding_reaches_the_developer(
     assert (result.status, result.attempts) == ("verified", 3)
     assert result.review and result.review.summary == "A calm page"
     site_dir = settings.builds_dir / result.site_dir
-    assert (site_dir / "index.html").read_text(encoding="utf-8") == bundle.index_html
-    assert (site_dir / "script.js").read_text(encoding="utf-8") == "// menu"
+    assert "In Neukölln" in (site_dir / "index.html").read_text(encoding="utf-8")
+    assert improved.css in (site_dir / "styles.css").read_text(encoding="utf-8")
 
     _, structure, browser, review = script.prompts("dev-agent")
     assert "does not mention 'Neukölln'" in structure
@@ -137,12 +131,12 @@ def test_every_kind_of_finding_reaches_the_developer(
 
 
 def test_build_stops_after_three_attempts(
-    run: Run, spec: WebsiteSpecification, bundle: SiteBundle
+    run: Run, spec: WebsiteSpecification, content: SiteContent
 ) -> None:
     script = Script(
         checks=[CheckReport(findings=["gate-07: too wide"])] * 3,
         pm_agent=[PMDecisionOutput(status="ready", spec=spec)],
-        dev_agent=[bundle] * 3,
+        dev_agent=[content] * 3,
         review_agent=[],
     )
     result, _ = run(script)
@@ -151,12 +145,12 @@ def test_build_stops_after_three_attempts(
 
 
 def test_answer_that_is_cut_off_costs_one_round(
-    run: Run, spec: WebsiteSpecification, bundle: SiteBundle
+    run: Run, spec: WebsiteSpecification, content: SiteContent
 ) -> None:
     script = Script(
         checks=[PASSED],
         pm_agent=[PMDecisionOutput(status="ready", spec=spec)],
-        dev_agent=[CUT_OFF, bundle],
+        dev_agent=[CUT_OFF, content],
         review_agent=[Review(approved=True, summary="A calm page", findings=[])],
     )
     result, _ = run(script)

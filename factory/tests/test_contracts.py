@@ -3,6 +3,7 @@
 import pytest
 
 from factory.contracts import (
+    NavLinkSpec,
     PMDecisionOutput,
     SectionSpec,
     WebsiteSpecification,
@@ -13,7 +14,10 @@ from factory.contracts import (
 def _sample_spec() -> WebsiteSpecification:
     return WebsiteSpecification(
         site_slug="kaffeekultur-berlin",
+        business_name="Kaffeekultur Berlin",
         page_title="Kaffeekultur Berlin",
+        navigation=[NavLinkSpec(label="Menu", href="#menu")],
+        footer_text="© 2026 Kaffeekultur Berlin",
         sections=[
             SectionSpec(id="hero", heading="Kaffeekultur", purpose="Welcome"),
             SectionSpec(id="menu", heading="Menu", purpose="Drinks"),
@@ -41,3 +45,10 @@ def test_pm_decision_invariants() -> None:
 
     with pytest.raises(ValueError):
         PMDecisionOutput(status="rejected", rejection_reason="   ")
+
+
+def test_navigation_must_lead_to_a_section() -> None:
+    spec = _sample_spec().model_dump()
+    spec["navigation"] = [{"label": "Team", "href": "#team"}]
+    with pytest.raises(ValueError, match="#team"):
+        WebsiteSpecification.model_validate(spec)

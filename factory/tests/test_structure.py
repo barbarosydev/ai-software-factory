@@ -1,71 +1,86 @@
-"""Tests for the static site checks."""
+"""Tests for the checks on the developer's content."""
 
 import pytest
 
-from factory.contracts import SiteBundle, WebsiteSpecification
-from factory.sites.structure import check_site_structure, outline_page
+from factory.contracts import SiteContent, WebsiteSpecification
+from factory.sites.page import render_site
+from factory.sites.structure import check_content, outline_page
 
 
-def test_sound_site_has_no_errors(spec: WebsiteSpecification, bundle: SiteBundle) -> None:
-    assert check_site_structure(bundle.files(), spec) == []
+def test_sound_content_has_no_errors(spec: WebsiteSpecification, content: SiteContent) -> None:
+    assert check_content(content, spec) == []
 
 
-def test_missing_files_are_reported(spec: WebsiteSpecification, bundle: SiteBundle) -> None:
-    assert check_site_structure({}, spec) == ["index.html is missing"]
-    errors = check_site_structure({"index.html": bundle.index_html}, spec)
-    assert "styles.css is missing" in errors
+def test_every_section_is_needed_once(spec: WebsiteSpecification, content: SiteContent) -> None:
+    content.sections[1] = content.sections[0]
+    assert check_content(content, spec) == [
+        "send each of these sections exactly once: hero, menu, hours"
+    ]
 
 
 @pytest.mark.parametrize(
-    ("old", "new", "expected"),
+    ("html", "expected"),
     [
-        ('<meta charset="UTF-8">', "", "missing <meta charset"),
-        ("Weserstraße", "Weserstrañe", "<footer> must contain"),
-        ("Neukölln", "Berlin", "does not mention 'Neukölln'"),
-        ('<a href="#menu">Menu</a>', "", "navigation link 'Menu'"),
-        ("<h2>Menu</h2>", "<h1>Menu</h1>", "exactly one <h1>"),
-        ('<section id="hours">', '<section id="menu">', "used more than once"),
-        ("<h2>Hours</h2>", "<button>Hours</button>", 'type="button"'),
-        ("<h2>Hours</h2>", "<p>Map location placeholder</p>", "placeholder text"),
-        ("<h2>Hours</h2>", '<a href="#">Hours</a>', "leads nowhere"),
-        ("<h2>Hours</h2>", '<a href="#team">Team</a>', "has no element with that id"),
-        ("<h2>Hours</h2>", '<img src="https://cdn.example/a.png">', "external URL"),
-        ("<h2>Hours</h2>", '<img src="photo.svg">', "does not exist"),
-        ("<h2>Hours</h2>", '<img src="../secret.svg">', "does not exist"),
+        ("<h1>Cake</h1><script></script>", "must not contain h1, script"),
+        ("<h4>Cake</h4>", "must be an <h3>"),
+        ('<img src="cake.png">', "there are none"),
+        ('<p style="color: red">Cake</p>', "style or script attributes"),
+        ('<p onclick="x()">Cake</p>', "style or script attributes"),
+        ('<p id="hours">Cake</p>', "already used: hours"),
+        ("<button>Order</button>", 'type="button"'),
+        ('<a href="#">Order</a>', "leads nowhere"),
+        ('<a href="#team">Team</a>', "leads nowhere"),
+        ('<a href="https://example.com">Order</a>', "leads nowhere"),
+        ("<p>Lorem ipsum</p>", "placeholder text"),
+        ("<p>Show every cake with its price and a short text.</p>", "repeats its instructions"),
     ],
 )
 def test_html_mistakes(
-    spec: WebsiteSpecification, bundle: SiteBundle, old: str, new: str, expected: str
+    spec: WebsiteSpecification, content: SiteContent, html: str, expected: str
 ) -> None:
-    files = bundle.files() | {"index.html": bundle.index_html.replace(old, new)}
-    assert expected in "\n".join(check_site_structure(files, spec))
+    spec.sections[1].purpose = "Show every cake with its price and a short text."
+    content.sections[1].html = html
+    assert expected in "\n".join(check_content(content, spec))
+
+
+def test_missing_keyword(spec: WebsiteSpecification, content: SiteContent) -> None:
+    content.sections[0].html = "<p>In Berlin</p>"
+    assert check_content(content, spec) == ["section 'hero' does not mention 'Neukölln'"]
 
 
 @pytest.mark.parametrize(
     ("css", "expected"),
     [
-        ("/* wiped */", "too short"),
-        ("/* Existing styles.css content is preserved */", "comment in place of the styles"),
-        ('body { background: url("https://cdn.example/bg.png"); }', "external URL"),
-        ("body { overflow-x: hidden; } header { position: sticky; }", "overflow-x: hidden"),
-        ("body { color: red; }", "theme.primary_color"),
+        (".cake { color: var(--text); /* open", "never closed"),
+        (".cake { color: var(--text);", "never closed"),
+        (".cake { background: url(cake.png); }", "must not load"),
+        (".cake { color: #FFF; }", "color variables"),
     ],
 )
 def test_css_mistakes(
-    spec: WebsiteSpecification, bundle: SiteBundle, css: str, expected: str
+    spec: WebsiteSpecification, content: SiteContent, css: str, expected: str
 ) -> None:
-    errors = check_site_structure(bundle.files() | {"styles.css": css}, spec)
-    assert expected in "\n".join(errors)
+    content.css = css
+    assert expected in "\n".join(check_content(content, spec))
 
 
-def test_leaked_instruction_is_reported(spec: WebsiteSpecification, bundle: SiteBundle) -> None:
-    spec.sections[0].purpose = "Welcome visitors with the tagline and a call to action."
-    html = bundle.index_html.replace("Coffee in", spec.sections[0].purpose)
-    errors = check_site_structure(bundle.files() | {"index.html": html}, spec)
-    assert "repeats its instructions" in "\n".join(errors)
+@pytest.mark.parametrize("svg", ["<p>Cake</p>", "<svg><text>Cake</text></svg>"])
+def test_svg_mistakes(spec: WebsiteSpecification, content: SiteContent, svg: str) -> None:
+    content.hero_svg = svg
+    assert "hero_svg must be" in "\n".join(check_content(content, spec))
 
 
-def test_outline_names_the_headings(bundle: SiteBundle) -> None:
-    assert "h1: Café Luna\nh2: Menu\nh2: Hours\nlink: Menu -> #menu" in outline_page(
-        bundle.index_html
-    )
+def test_page_escapes_the_specification_and_keeps_the_content(
+    spec: WebsiteSpecification, content: SiteContent
+) -> None:
+    spec.business_name = "<b>Luna</b>"
+    html = render_site(spec, content)["index.html"]
+    assert html.startswith("<!DOCTYPE html>")
+    assert "&lt;b&gt;Luna" in html
+    assert '<p class="lead">In Neukölln</p>' in html
+
+
+def test_outline_names_headings_and_links(spec: WebsiteSpecification, content: SiteContent) -> None:
+    outline = outline_page(render_site(spec, content)["index.html"])
+    assert "h1: Coffee & cake\nh2: Menu\nh3: Cake\nh2: Hours" in outline
+    assert "link: Menu -> #menu" in outline

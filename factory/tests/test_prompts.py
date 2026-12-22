@@ -10,7 +10,7 @@ import pytest
 from jinja2 import UndefinedError
 
 from factory.agents import AgentName, load_prompt, load_task
-from factory.contracts import CustomerIssueInput, DeveloperTask, WebsiteSpecification
+from factory.contracts import CustomerIssueInput, DeveloperTask, SiteContent, WebsiteSpecification
 
 PROJECT = Path(__file__).parents[1]
 
@@ -37,6 +37,7 @@ def test_built_wheel_contains_every_prompt(tmp_path: Path) -> None:
     for name in get_args(AgentName):
         assert f"factory/agents/{name}/prompt.md" in names
         assert f"factory/agents/{name}/task.md.j2" in names
+    assert "factory/sites/template/index.html.j2" in names
 
 
 def test_task_keeps_customer_text_inside_its_tags() -> None:
@@ -51,14 +52,15 @@ def test_missing_task_value_is_an_error() -> None:
         load_task("pm").render()
 
 
-def test_developer_task_shows_files_and_findings_only_on_a_repair(
-    spec: WebsiteSpecification,
+def test_developer_task_shows_content_and_findings_only_on_a_repair(
+    spec: WebsiteSpecification, content: SiteContent
 ) -> None:
-    first = load_task("developer").render(task=DeveloperTask(spec=spec))
-    assert "current files" not in first
-    assert "findings" not in first
+    issue = CustomerIssueInput(issue_number=1, issue_title="Café", issue_body="Open from 7 to 18")
+    first = load_task("developer").render(task=DeveloperTask(issue=issue, spec=spec))
+    assert "Open from 7 to 18" in first
+    assert "current content" not in first
 
-    repair = DeveloperTask(spec=spec, files={"index.html": "<h1>Hi</h1>"}, findings=["Too wide"])
+    repair = DeveloperTask(issue=issue, spec=spec, content=content, findings=["Too wide"])
     text = load_task("developer").render(task=repair)
-    assert "`index.html`:\n```\n<h1>Hi</h1>\n```" in text
+    assert "Lemon cake" in text
     assert "- Too wide" in text

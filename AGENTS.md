@@ -37,7 +37,7 @@ Use `task` for everything. Logic lives in `scripts/`, never in the Taskfile.
 
 1. Every cluster command uses the project kubeconfig `.kube/config`. The global kubeconfig holds real AKS contexts: never use it, never switch contexts. Use `task kube -- ...`.
 2. All cluster changes go through Terraform. No `kubectl apply`, `kubectl edit` or `helm install` by hand.
-3. Agents never get a shell or a file tool. They return file contents, and `SiteSandbox` writes them inside one site folder.
+3. Agents never get a shell or a file tool. They return content, the page template turns it into files, and `SiteSandbox` writes them inside one site folder.
 4. Never read or print Terraform state, tfvars, `.env`, the kubeconfig or Kubernetes Secret values. Refer to secrets by name.
 5. No secret in any file, log, prompt or Temporal payload. See `docs/secrets.md`.
 6. Pin every version exactly (tools, charts, images, providers). Bump with the upgrade-version skill.

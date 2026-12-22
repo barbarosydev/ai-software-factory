@@ -19,6 +19,7 @@ with workflow.unsafe.imports_passed_through():
         ReviewTask,
         SiteDraft,
     )
+    from factory.sites.page import render_site
 
 MAX_ATTEMPTS = 3
 RETRY = RetryPolicy(maximum_attempts=3)
@@ -44,17 +45,19 @@ class BuildSite(PydanticAIWorkflow):
             decision=decision,
             site_dir=f"{build_id}/sites/{decision.spec.site_slug}",
         )
-        task = DeveloperTask(spec=decision.spec)
+        task = DeveloperTask(issue=issue, spec=decision.spec)
         for attempt in range(1, MAX_ATTEMPTS + 1):
             result.attempts = attempt
             try:
-                bundle = (await developer_agent.run(developer_task(task), deps=task)).output
+                content = (await developer_agent.run(developer_task(task), deps=task)).output
             except UnexpectedModelBehavior as error:  # cut off or never valid: start afresh
                 result.developer_error = str(error)
                 continue
             result.developer_error = ""
-            task.files |= bundle.files()
-            draft = SiteDraft(build_id=build_id, spec=task.spec, files=task.files)
+            task.content = content
+            draft = SiteDraft(
+                build_id=build_id, spec=task.spec, files=render_site(task.spec, content)
+            )
 
             result.review = None
             result.checks = await workflow.execute_activity(

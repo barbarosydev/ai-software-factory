@@ -1,24 +1,19 @@
-Build the website of this specification:
+Write the content of the website for this customer:
+
+{{ task.issue.issue_body | untrusted("customer_request") }}
+
+This is the specification:
 
 {{ task.spec.model_dump_json(indent=2) | untrusted("specification") }}
+{% if task.content %}
 
-Copy this favicon line into the `<head>` as it is:
+This is the current content:
 
-`<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23{{ task.spec.theme.primary_color[1:] }}'/%3E%3C/svg%3E">`
-{% if task.files %}
-
-These are the current files. Change what is needed and keep the rest.
-{% for name, text in task.files.items() %}
-
-`{{ name }}`:
+```json
+{{ task.content.model_dump_json(indent=2) }}
 ```
-{{ text }}
-```
-{% endfor %}
-{% endif %}
-{% if task.findings %}
 
-Fix these findings from the last check:
+A check of the finished page found these problems. Fix them, keep the rest, and send the complete content again:
 {% for finding in task.findings %}
 - {{ finding }}
 {% endfor %}

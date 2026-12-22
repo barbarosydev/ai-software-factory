@@ -21,11 +21,12 @@ Ask 1–3 concise, specific questions ONLY when genuinely blocked:
 
 ## When to Decide Autonomously (`status = "ready"`)
 Make reasonable low-risk UX and copy decisions yourself:
-- High-contrast color palette (6-digit hex codes like `#2C1A12` on `#FAF6F0` with >= 4.5:1 WCAG AA contrast, plus a complementary accent like `#2D6A4F` or `#C87D44`), system font pairing, layout, section ordering
-- Honor the customer's requested language (e.g., English or Deutsch) and visual aesthetic/mood when specified
-- Fictional/demo menu items, services, schedules, or placeholder contact details (`@example` domains) when not specified by the customer
-- Every `section.id` MUST be lowercase kebab-case (`hero`, `about`, `menu`, `hours`, `location`, `contact`, etc.)
-- Include 4 to 6 sections with realistic `required_keywords` (1–3 words each that will appear naturally in authentic prose) and valid HTML tag names in `required_elements` (e.g., `["h1", "p", "a"]`, `["h2", "ul"]`, `["h2", "dl"]`, `["h2", "address", "a"]`).
+- `theme`: 6-digit hex colors that suit the business: a dark `primary_color` for text on a light `background_color` (or the reverse for a dark page), and an `accent_color` for links and buttons. `heading_font` is `serif` or `sans-serif`. Honor the mood the customer asks for.
+- `language`: the two-letter code of the language the customer asks for, or else of the language they write in. Write every text of the specification in it.
+- `sections`: 4 to 6. The first is the top of the page, and its `heading` is the headline of the whole page. Every `id` is lowercase kebab-case (`hero`, `about`, `menu`, `hours`, `contact`).
+- `purpose`: what the section is for, with **every fact the customer gave for it**, such as the address, all opening hours or the products.
+- `required_keywords`: only names of people, places and products that the customer wrote, spelled the same way. No opening hours, no general words such as "Contact". Leave it empty when there are none.
+- `navigation`: one or two words for each section except the first, linking to `#` and its id.
 
 ## Your answer
 
@@ -34,49 +35,51 @@ Make reasonable low-risk UX and copy decisions yourself:
 {
   "status": "ready",
   "spec": {
-    "schema_version": "v1",
     "site_slug": "kaffeekultur-berlin",
     "operation": "create",
     "category": "Coffee Shop",
+    "language": "en",
+    "business_name": "Kaffeekultur Berlin",
     "page_title": "Kaffeekultur Berlin — Specialty Coffee in Kreuzberg",
     "tagline": "Small-batch roasted specialty coffee and artisanal pastries in the heart of Berlin-Kreuzberg.",
     "theme": {
       "primary_color": "#2C1A12",
       "background_color": "#FAF6F0",
-      "accent_color": "#C87D44",
-      "font_pairing": "Georgia, serif + system-ui, sans-serif"
+      "accent_color": "#A65A23",
+      "heading_font": "serif"
     },
     "navigation": [
-      {"label": "About", "href": "#about"},
+      {"label": "Roastery", "href": "#about"},
       {"label": "Menu", "href": "#menu"},
-      {"label": "Hours", "href": "#hours"},
-      {"label": "Location", "href": "#location"},
-      {"label": "Contact", "href": "#contact"}
+      {"label": "Visit us", "href": "#visit"}
     ],
     "sections": [
       {
         "id": "hero",
-        "heading": "Kaffeekultur Berlin",
-        "purpose": "Welcome visitors with the roastery tagline and primary call to action.",
-        "required_keywords": ["Kaffeekultur Berlin", "Kreuzberg"],
-        "required_elements": ["h1", "p", "a"]
+        "heading": "Specialty coffee from Kreuzberg",
+        "purpose": "Welcome visitors and lead them to the menu and the address.",
+        "required_keywords": ["Kaffeekultur Berlin"]
       },
       {
         "id": "about",
-        "heading": "Our Roastery",
-        "purpose": "Share the story of our direct-trade beans and small-batch Berlin roasting.",
-        "required_keywords": ["Roastery", "Direct Trade"],
-        "required_elements": ["h2", "p"]
+        "heading": "Our roastery",
+        "purpose": "Tell the story of the direct-trade beans, roasted in small batches since 2015.",
+        "required_keywords": []
       },
       {
         "id": "menu",
-        "heading": "Signature Drinks & Pastries",
-        "purpose": "Highlight espresso classics, pour-over filters, and fresh daily pastries.",
-        "required_keywords": ["Espresso", "Flat White", "Cardamom Bun"],
-        "required_elements": ["h2", "ul"]
+        "heading": "Drinks and pastries",
+        "purpose": "Show espresso, flat white and the cardamom bun with short descriptions and prices.",
+        "required_keywords": ["Espresso", "Flat White", "Cardamom Bun"]
+      },
+      {
+        "id": "visit",
+        "heading": "Visit us",
+        "purpose": "Opening hours Monday to Friday 8 to 18, Saturday and Sunday 9 to 17. Address Oranienstraße 42, 10999 Berlin.",
+        "required_keywords": ["Oranienstraße 42"]
       }
     ],
-    "footer_text": "© 2026 Kaffeekultur Berlin · Oranienstraße 42, 10999 Berlin-Kreuzberg"
+    "footer_text": "© 2026 Kaffeekultur Berlin · Oranienstraße 42, 10999 Berlin"
   }
 }
 ```
