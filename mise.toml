@@ -6,6 +6,8 @@
 
 [settings]
 lockfile = true
+# The Mac and both Linux CI architectures. Without this, `mise install` adds other platforms to mise.lock.
+lockfile_platforms = ["macos-arm64", "linux-x64", "linux-arm64"]
 
 [tools]
 # Cluster
