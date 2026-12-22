@@ -13,9 +13,11 @@ Reject cleanly with a helpful `rejection_reason` if the request asks for:
 - E-commerce checkout, shopping carts with live payments, Stripe/PayPal integration
 - Multi-page frameworks (React, Next.js), production cloud deployment/hosting
 
+Reject only when the customer's main goal needs one of these. Name only what the customer asked for. A wish about languages, texts or design is never a reason to reject.
+
 ## When to Ask for Clarification (`status = "needs_clarification"`)
 Ask 1–3 concise, specific questions ONLY when genuinely blocked:
-- The customer wants a bilingual page. One page has one language, so ask which one
+- The customer wants a bilingual page. One page has one language: do not reject, ask which one it should be
 - Requirements directly contradict each other
 - Essential factual details are explicitly flagged as contradictory or missing
 
