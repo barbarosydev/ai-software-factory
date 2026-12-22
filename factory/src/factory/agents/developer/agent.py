@@ -17,7 +17,7 @@ developer_agent = Agent(
     output_type=NativeOutput(SiteContent),
     instructions=load_prompt("developer"),
     retries=3,
-    model_settings=direct_answer(temperature=1.0, max_tokens=8192),
+    model_settings=direct_answer(temperature=1.0, max_tokens=4096),
     capabilities=durable_route(),
 )
 
@@ -31,7 +31,7 @@ def require_sound_content(ctx: RunContext[DeveloperTask], content: SiteContent) 
     """
     if missing := missing_sections(content, ctx.deps.spec):
         raise ModelRetry(f"Answer again with all sections. Missing: {', '.join(missing)}")
-    errors = check_content(content, ctx.deps.spec)
+    errors = check_content(content, ctx.deps.spec, ctx.deps.issue.issue_body)
     if errors and not ctx.last_attempt:
         raise ModelRetry(
             "Fix these problems and answer again with all sections:\n- " + "\n- ".join(errors)

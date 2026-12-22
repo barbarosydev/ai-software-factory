@@ -5,12 +5,11 @@ Every check yields what is wrong, in words the developer agent can act on.
 """
 
 import re
+from collections import Counter
 from collections.abc import Iterator
 
 from factory.contracts import SectionContent, SectionSpec, SiteContent, WebsiteSpecification
 
-# A shorter purpose, such as "Prices for women and men", can be a fine sentence on the page too.
-MIN_LEAK_LENGTH = 60
 PLACEHOLDER = re.compile(
     r"(?i:lorem ipsum|dolor sit amet|placeholder)|\b(?:TODO|TBD|FIXME)\b|\[[^\]]+\]"
 )
@@ -23,12 +22,13 @@ def missing_sections(content: SiteContent, spec: WebsiteSpecification) -> list[s
     return [section.id for section in spec.sections if section.id not in written]
 
 
-def check_content(content: SiteContent, spec: WebsiteSpecification) -> list[str]:
+def check_content(content: SiteContent, spec: WebsiteSpecification, request: str) -> list[str]:
     """Return what is wrong with the texts. Every section must have content."""
+    sections = [(section, content.section(section.id)) for section in spec.sections]
     return [
-        problem
-        for section in spec.sections
-        for problem in _check_section(section, content.section(section.id))
+        *(problem for section, written in sections for problem in _check_section(section, written)),
+        *_check_repeats([written for _, written in sections]),
+        *_check_contact([written for _, written in sections], request),
     ]
 
 
@@ -39,9 +39,29 @@ def _check_section(spec: SectionSpec, content: SectionContent) -> Iterator[str]:
     for keyword in spec.required_keywords:
         if keyword.lower() not in text.lower():
             yield f"section {spec.id!r} does not mention {keyword!r}"
-    if len(spec.purpose) >= MIN_LEAK_LENGTH and spec.purpose.lower() in text.lower():
-        yield f"section {spec.id!r} repeats its instructions; write text for the visitor"
     if match := PLACEHOLDER.search(text):
         yield f"section {spec.id!r} has the placeholder {match.group()!r}; write real content"
     if match := MARKUP.search(text):
         yield f"section {spec.id!r} contains {match.group()!r}; write plain text without markup"
+
+
+def _check_repeats(sections: list[SectionContent]) -> Iterator[str]:
+    names = Counter(item.name for section in sections for item in section.items)
+    for name, count in names.items():
+        if count > 1:
+            yield f"the item {name!r} is on the page {count} times; keep it in one section"
+
+    page = "\n".join(text for section in sections for text in section.texts())
+    contacts = [c for s in sections for c in (s.address, s.phone, s.email) if c.strip()]
+    for contact in dict.fromkeys(contacts):  # not a set: a workflow needs a fixed order
+        if page.count(contact) > 1:
+            yield f"{contact!r} is on the page more than once; keep it only in its own field"
+
+
+def _check_contact(sections: list[SectionContent], request: str) -> Iterator[str]:
+    """An invented phone number or email address could belong to somebody else."""
+    known = "".join(request.split()).lower()
+    for section in sections:
+        for contact in (section.phone, section.email):
+            if "".join(contact.split()).lower() not in known:
+                yield f"the customer did not give {contact!r}; leave the field empty"

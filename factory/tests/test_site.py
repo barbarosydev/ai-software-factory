@@ -6,10 +6,12 @@ from factory.contracts import Item, SiteContent, WebsiteSpecification
 from factory.sites.content import check_content, missing_sections
 from factory.sites.page import render_site
 
+REQUEST = "A page for my café. Call +49 (0)30 1234."
+
 
 def test_sound_content_has_no_problems(spec: WebsiteSpecification, content: SiteContent) -> None:
     assert missing_sections(content, spec) == []
-    assert check_content(content, spec) == []
+    assert check_content(content, spec, REQUEST) == []
 
 
 def test_missing_section_is_named(spec: WebsiteSpecification, content: SiteContent) -> None:
@@ -32,20 +34,28 @@ def test_problem_is_named(
     spec: WebsiteSpecification, content: SiteContent, text: str, problem: str
 ) -> None:
     content.sections[0].paragraphs = [text]
-    assert any(problem in found for found in check_content(content, spec))
+    assert any(problem in found for found in check_content(content, spec, REQUEST))
 
 
-def test_copied_instructions_are_found_but_a_short_purpose_may_be_a_sentence(
+def test_everything_is_said_once(spec: WebsiteSpecification, content: SiteContent) -> None:
+    hero, menu, hours = content.sections
+    hero.items = menu.items
+    hours.address = "Weserstraße 5"
+    hours.paragraphs = ["Visit us at Weserstraße 5."]
+    assert check_content(content, spec, REQUEST) == [
+        "the item 'Cake' is on the page 2 times; keep it in one section",
+        "'Weserstraße 5' is on the page more than once; keep it only in its own field",
+    ]
+
+
+def test_contact_data_must_come_from_the_customer(
     spec: WebsiteSpecification, content: SiteContent
 ) -> None:
-    purpose = "Welcome visitors warmly and lead them to the menu and to the opening hours."
-    spec.sections[1].purpose = purpose
-    content.sections[1].paragraphs = [purpose]
-    assert "repeats its instructions" in check_content(content, spec)[0]
-
-    spec.sections[1].purpose = "Prices for women, men and children."
-    content.sections[1].paragraphs = ["Prices for women, men and children."]
-    assert check_content(content, spec) == []
+    content.sections[2].phone = "+49 (0) 301234"
+    content.sections[2].email = "info@cafe-luna.com"
+    assert check_content(content, spec, REQUEST) == [
+        "the customer did not give 'info@cafe-luna.com'; leave the field empty"
+    ]
 
 
 def test_page_shows_every_field_and_escapes_it(

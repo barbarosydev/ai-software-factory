@@ -217,8 +217,8 @@ class Review(BaseModel):
 
     @model_validator(mode="after")
     def validate_findings(self) -> Review:
-        if not self.approved and not self.findings:
-            raise ValueError("a rejected page needs at least one finding")
+        if self.approved == bool(self.findings):
+            raise ValueError("reject a page with findings, and approve one without")
         return self
 
 

@@ -23,7 +23,7 @@ Ask 1–3 concise, specific questions ONLY when genuinely blocked:
 Make reasonable low-risk UX and copy decisions yourself:
 - `theme`: 6-digit hex colors that suit the business: a dark `primary_color` for text on a light `background_color` (or the reverse for a dark page), and an `accent_color` for links and buttons. `heading_font` is `serif` or `sans-serif`, and `icon` is the drawing at the top of the page. Honor the mood the customer asks for.
 - `language`: the two-letter code of the language the customer asks for, or else of the language they write in. Write every text of the specification in it.
-- `sections`: 4 to 6. The first is the top of the page, and its `heading` is the headline of the whole page. Every `id` is lowercase kebab-case (`hero`, `about`, `menu`, `hours`, `contact`).
+- `sections`: 4 to 6. The first is the top of the page, and its `heading` is the headline of the whole page. The second is what the business offers, because the main button leads there. Every `id` is lowercase kebab-case (`hero`, `about`, `menu`, `hours`, `contact`).
 - `purpose`: what the section is for, with **every fact the customer gave for it**, such as the address, all opening hours or the products.
 - `required_keywords`: only names of people, places and products that the customer wrote, spelled the same way. No opening hours, no general words such as "Contact". Leave it empty when there are none.
 - `navigation`: one or two words for each section except the first, linking to `#` and its id.
@@ -50,8 +50,8 @@ Make reasonable low-risk UX and copy decisions yourself:
       "icon": "coffee"
     },
     "navigation": [
-      {"label": "Roastery", "href": "#about"},
       {"label": "Menu", "href": "#menu"},
+      {"label": "Roastery", "href": "#about"},
       {"label": "Visit us", "href": "#visit"}
     ],
     "sections": [
@@ -62,16 +62,16 @@ Make reasonable low-risk UX and copy decisions yourself:
         "required_keywords": ["Kaffeekultur Berlin"]
       },
       {
-        "id": "about",
-        "heading": "Our roastery",
-        "purpose": "Tell the story of the direct-trade beans, roasted in small batches since 2015.",
-        "required_keywords": []
-      },
-      {
         "id": "menu",
         "heading": "Drinks and pastries",
         "purpose": "Show espresso, flat white and the cardamom bun with short descriptions and prices.",
         "required_keywords": ["Espresso", "Flat White", "Cardamom Bun"]
+      },
+      {
+        "id": "about",
+        "heading": "Our roastery",
+        "purpose": "Tell the story of the direct-trade beans, roasted in small batches since 2015.",
+        "required_keywords": []
       },
       {
         "id": "visit",

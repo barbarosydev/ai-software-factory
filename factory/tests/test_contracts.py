@@ -1,10 +1,12 @@
 """Tests for the contracts between the workflow and the agents."""
 
 import pytest
+from pydantic import ValidationError
 
 from factory.contracts import (
     NavLinkSpec,
     PMDecisionOutput,
+    Review,
     SectionSpec,
     WebsiteSpecification,
     validate_site_slug,
@@ -52,3 +54,9 @@ def test_navigation_must_lead_to_a_section() -> None:
     spec["navigation"] = [{"label": "Team", "href": "#team"}]
     with pytest.raises(ValueError, match="#team"):
         WebsiteSpecification.model_validate(spec)
+
+
+@pytest.mark.parametrize(("approved", "findings"), [(True, ["No prices"]), (False, [])])
+def test_review_must_match_its_findings(approved: bool, findings: list[str]) -> None:
+    with pytest.raises(ValidationError):
+        Review(summary="A page", findings=findings, approved=approved)

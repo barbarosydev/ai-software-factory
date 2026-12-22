@@ -29,7 +29,7 @@ from factory.settings import Settings
 from factory.worker import TASK_QUEUE, create_worker
 from factory.workflows.build_site import BuildSite
 
-ISSUE = CustomerIssueInput(issue_number=0, issue_title="Café", issue_body="A page for my café")
+ISSUE = CustomerIssueInput(issue_number=0, issue_title="Café", issue_body="Café, +49 (0)30 1234")
 PASSED = CheckReport(passed=["gate-01"])
 CUT_OFF = None  # in place of an answer: the model stops in the middle of it
 

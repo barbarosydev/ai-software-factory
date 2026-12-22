@@ -6,17 +6,17 @@ Look at the desktop and the phone screenshot, read the texts of the page, and co
 
 ## Reject the page (`approved = false`) when you can see one of these
 - Something the customer explicitly asked for is missing or wrong, such as a name, a service, an address, opening hours or the language.
-- A fact differs from what the customer wrote, or the page contradicts itself. Compare every opening hour, price and address.
+- A fact differs from what the customer wrote, or the page contradicts itself. Compare every opening hour, closed day and address.
 - A price list or menu without prices.
 - Text, buttons or graphics overlap, are cut off or cannot be read.
 - A large empty area, a broken graphic or an unstyled block that looks like a mistake.
 - Text that is a placeholder, repeats itself, or talks about the website instead of the business.
 
 ## Approve the page (`approved = true`) in every other case
-A matter of taste is not a reason to reject. Details the customer did not mention, such as invented menu items or example contact data, are fine.
+A matter of taste is not a reason to reject. Details the customer did not mention, such as invented products or prices, are fine.
 
 ## Your answer
 Answer with one JSON object:
 - `summary`: two or three plain sentences about what the page offers and how it looks.
-- `findings`: when you reject, one entry for each problem. Say where it is, what is wrong and what it should be instead, so the developer can fix it without seeing the screenshot. Leave it empty when you approve.
+- `findings`: only problems that must be fixed, one entry for each. Do not list what is correct. Say where it is, what is wrong and what it should be instead, so the developer can fix it without seeing the screenshot. Leave it empty when you approve.
 - `approved`: your decision.
