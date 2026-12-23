@@ -174,7 +174,7 @@ def test_change_of_a_site_without_texts_is_an_error(fake_github: FakeGitHub) -> 
 
 def test_change_of_an_unknown_site_is_an_error(fake_github: FakeGitHub) -> None:
     fake_github.body = CHANGE.replace("luna", "sol")
-    with pytest.raises(Exception, match="there is no site 'cafe-sol'"):
+    with pytest.raises(Exception, match="There is no site 'cafe-sol'"):
         asyncio.run(issues.read_request(7))
 
 

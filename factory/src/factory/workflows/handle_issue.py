@@ -4,13 +4,13 @@ from datetime import timedelta
 
 from temporalio import workflow
 from temporalio.common import RetryPolicy
-from temporalio.exceptions import ActivityError, ChildWorkflowError
+from temporalio.exceptions import ActivityError, ApplicationError, ChildWorkflowError
 
 with workflow.unsafe.imports_passed_through():
     from factory.activities.issues import read_request, update_issue
     from factory.activities.pull_request import open_pull_request
     from factory.contracts import BuildResult, IssueUpdate, PullRequestTask
-    from factory.errors import root_cause
+    from factory.errors import UNKNOWN_SITE, root_cause
     from factory.workflows.build_site import BuildSite
 
 TIMEOUT = timedelta(minutes=2)
@@ -28,11 +28,7 @@ class HandleIssue:
         try:
             update = await self.answer(issue_number)
         except (ActivityError, ChildWorkflowError) as error:
-            update = IssueUpdate(
-                issue_number=issue_number,
-                label="failed",
-                comment=f"The factory could not finish: {root_cause(error)}\n\n{TRY_AGAIN}",
-            )
+            update = explain_error(issue_number, root_cause(error))
         if update is None:
             return ""
         await self.update(update)
@@ -65,6 +61,15 @@ class HandleIssue:
         await workflow.execute_activity(
             update_issue, update, start_to_close_timeout=TIMEOUT, retry_policy=RETRY
         )
+
+
+def explain_error(issue_number: int, error: BaseException) -> IssueUpdate:
+    """Close a request that can never work. After any other error the customer can try again."""
+    if isinstance(error, ApplicationError) and error.type == UNKNOWN_SITE:
+        comment = f"{error.message}\n\nPlease open a new issue with the name of one of these sites."
+        return IssueUpdate(issue_number=issue_number, label="rejected", comment=comment, close=True)
+    comment = f"The factory could not finish: {error}\n\n{TRY_AGAIN}"
+    return IssueUpdate(issue_number=issue_number, label="failed", comment=comment)
 
 
 def explain(issue_number: int, result: BuildResult) -> IssueUpdate:

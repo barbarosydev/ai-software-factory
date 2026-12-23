@@ -18,15 +18,16 @@ def apply_edit(content: SiteContent, edit: ContentEdit, spec: WebsiteSpecificati
     """Return the new texts, or raise a ValueError with everything that does not fit."""
     current = {section.id: section for section in content.sections}
     sections = {s.id: current.get(s.id) or _empty_section(s.id) for s in spec.sections}
+    online = {section_id: section.texts() for section_id, section in sections.items()}
     problems = []
     for change in edit.replace:
-        section = sections.get(change.section_id)
-        if section is None or change.old not in section.texts():
+        # Not the texts of this moment: the name of a card takes its description and price along.
+        if change.old not in online.get(change.section_id, []):
             problems.append(f"section {change.section_id!r} has no text {change.old!r}")
         elif change.old == change.new:
             problems.append(f"{change.old!r} is replaced by the same text")
         else:
-            sections[section.id] = _replace(section, change)
+            sections[change.section_id] = _replace(sections[change.section_id], change)
     for new in edit.add:
         if section := sections.get(new.id):
             problems += _taken_fields(section, new)

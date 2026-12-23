@@ -16,6 +16,7 @@ from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Replayer
 
 from factory.agents import gateway
+from factory.agents.editor.agent import EditorAnswer
 from factory.agents.reviewer.agent import Comparison, FactCheck
 from factory.contracts import (
     BuildResult,
@@ -35,7 +36,9 @@ from factory.workflows.build_site import BuildSite
 REQUEST = CustomerRequest(title="Café in Neukölln", body="Call +49 (0)30 1234")
 PASSED = CheckReport(passed=["gate-01"])
 COMPARISON = Comparison(
+    removals=["Cake", "Pie"],  # the page has a cake, and no pie
     facts=[
+        FactCheck(fact="No pie any more", on_page="", same=False),
         FactCheck(fact="Call +49 (0)30 1234", on_page="+49 (0)30 1243", same=False),
         FactCheck(fact="Closed on Monday", on_page="", same=False),
         FactCheck(fact="Neukölln", on_page="In Berlin", same=False),  # it is on the page
@@ -123,6 +126,7 @@ def test_every_kind_of_problem_reaches_the_developer(
     # The reviewer advises: its findings are in the result, but do not fail the build.
     assert (result.status, result.attempts) == ("verified", 2)
     assert result.review and result.review.findings == [
+        "The customer wants 'Cake' removed. The page still says 'Coffee & cake'",
         "The customer wrote 'Call +49 (0)30 1234'. The page says '+49 (0)30 1243'",
         "The customer wrote 'Closed on Monday'. The page does not say it",
         "The customer did not give the price 4.50 €",
@@ -178,7 +182,7 @@ def test_answer_that_is_cut_off_costs_one_round(
         checks=[PASSED],
         pm_agent=[PMDecisionOutput(status="ready", spec=spec)],
         dev_agent=[CUT_OFF, content],
-        review_agent=[Comparison(facts=[], summary="A calm page")],
+        review_agent=[Comparison(removals=[], facts=[], summary="A calm page")],
     )
     result, _ = run(script)
     assert (result.status, result.attempts) == ("verified", 2)
@@ -202,7 +206,7 @@ def test_new_site_never_takes_the_folder_of_another(
         checks=[PASSED],
         pm_agent=[PMDecisionOutput(status="ready", spec=s) for s in (spec, other)],
         dev_agent=[content],
-        review_agent=[Comparison(facts=[], summary="A calm page")],
+        review_agent=[Comparison(removals=[], facts=[], summary="A calm page")],
     )
     request = REQUEST.model_copy(update={"existing_sites": ["cafe-luna"]})
     result, _ = run(script, request)
@@ -218,9 +222,12 @@ def test_only_words_that_somebody_wrote_are_required(
         asked.sections[0].required_keywords += ["StraÎe 5", "Straße 5"]
         script = Script(
             checks=[PASSED],
-            pm_agent=[PMDecisionOutput(status="ready", spec=asked), *edits],
+            pm_agent=[
+                PMDecisionOutput(status="ready", spec=asked),
+                *(EditorAnswer(wishes=["a change"], edit=edit) for edit in edits),
+            ],
             dev_agent=[written],
-            review_agent=[Comparison(facts=[], summary="A calm page")],
+            review_agent=[Comparison(removals=[], facts=[], summary="A calm page")],
         )
         result, _ = run(script, request)
         assert result.decision.spec
@@ -246,9 +253,12 @@ def test_change_edits_the_texts_of_the_site(
         checks=[PASSED],
         pm_agent=[
             PMDecisionOutput(status="ready", spec=renamed),
-            *(ContentEdit(replace=[change], add=[]) for change in (unknown, longer)),
+            *(
+                EditorAnswer(wishes=["longer hours"], edit=ContentEdit(replace=[change], add=[]))
+                for change in (unknown, longer)
+            ),
         ],
-        review_agent=[Comparison(facts=[], summary="A calm page")],
+        review_agent=[Comparison(removals=[], facts=[], summary="A calm page")],
     )
     current = CurrentSite(spec=spec, content=content)
     request = REQUEST.model_copy(update={"target_slug": "cafe-luna", "current_site": current})
