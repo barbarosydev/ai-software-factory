@@ -14,6 +14,7 @@ from githubkit import GitHub
 
 from factory.activities import github, issues, pull_request
 from factory.activities.issue_form import chosen_text, is_change, target_slug
+from factory.activities.merge import merge_approved
 from factory.contracts import (
     BuildResult,
     CheckReport,
@@ -52,6 +53,8 @@ class FakeGitHub:
         self.comments: list[tuple[str, str]] = []
         self.branch_exists = False
         self.open_pull_requests: list[dict[str, Any]] = []
+        self.mergeable_state = "clean"
+        self.reviews = [("barbarosydev", "APPROVED", "new")]
         self.files = {
             "sites/cafe-luna/spec.json": spec.model_dump_json(),
             "sites/cafe-luna/content.json": content.model_dump_json(),
@@ -94,6 +97,13 @@ class FakeGitHub:
             return {"type": "file", "content": base64.b64encode(text.encode()).decode()}
         if path.startswith("git/ref/"):
             return {"object": {"sha": "main-sha"}}
+        if path == "pulls/8":
+            return {"mergeable_state": self.mergeable_state}
+        if path == "pulls/8/reviews":
+            return [
+                {"user": {"login": login}, "state": state, "commit_id": commit}
+                for login, state, commit in self.reviews
+            ]
         assert path == "pulls", path
         return self.open_pull_requests
 
@@ -218,3 +228,34 @@ def test_pull_request_replaces_the_folder_of_the_site(
     assert changes[branch]["sha"] == "git/commits-sha"
     body = changes["pulls/8" if again else "pulls"]["body"]
     assert "Closes #7" in body and "No prices" in body and "Closed on Sunday" in body
+
+
+def head(ref: str = "factory/issue-7", repo: str = "barbarosydev/ai-factory-websites") -> Any:
+    return {"ref": ref, "sha": "new", "repo": {"full_name": repo}}
+
+
+@pytest.mark.parametrize(
+    ("change", "merged"),
+    [
+        ({}, [8]),
+        ({"head": head(ref="feature/forms")}, []),
+        ({"head": head(repo="stranger/ai-factory-websites")}, []),
+        ({"head": {**head(), "repo": None}}, []),
+        ({"draft": True}, []),
+        ({"mergeable_state": "unstable"}, []),
+        ({"reviews": []}, []),
+        ({"reviews": [("stranger", "APPROVED", "new")]}, []),
+        ({"reviews": [("barbarosydev", "APPROVED", "old")]}, []),
+        ({"reviews": [("barbarosydev", s, "new") for s in ("APPROVED", "COMMENTED")]}, [8]),
+        ({"reviews": [("barbarosydev", s, "new") for s in ("APPROVED", "CHANGES_REQUESTED")]}, []),
+    ],
+)
+def test_only_an_approved_version_of_our_own_is_merged(
+    fake_github: FakeGitHub, change: dict[str, Any], merged: list[int]
+) -> None:
+    fake_github.mergeable_state = change.pop("mergeable_state", fake_github.mergeable_state)
+    fake_github.reviews = change.pop("reviews", fake_github.reviews)
+    fake_github.open_pull_requests = [{"number": 8, "draft": False, "head": head(), **change}]
+    assert asyncio.run(merge_approved()) == merged
+    merge = ("PUT", "pulls/8/merge", {"merge_method": "squash", "sha": "new"})
+    assert fake_github.changes == ([merge] if merged else [])

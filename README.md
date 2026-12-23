@@ -75,7 +75,7 @@ task build -- "A page for a small bakery in Berlin-Wedding with opening hours an
 
 The command prints where the page is, what the checks and the reviewer said, and a link to follow the workflow. Traces are in Phoenix.
 
-To work on the issues of `ai-factory-websites` instead, set up the [GitHub App](docs/github-app.md) once and run `task apply`. The factory then runs in the cluster and picks up every issue with the label `factory:ready`.
+To work on the issues of `ai-factory-websites` instead, set up the [GitHub App](docs/github-app.md) once and run `task apply`. The factory then runs in the cluster and picks up every issue with the label `factory:ready`. Approve the pull request it opens, and it merges the site once the checks are green.
 
 `task down` stops the platform and keeps the data. `task --list` shows every command.
 

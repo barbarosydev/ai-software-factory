@@ -53,9 +53,10 @@ class HandleIssue:
             start_to_close_timeout=TIMEOUT,
             retry_policy=RETRY,
         )
-        return IssueUpdate(
-            issue_number=issue_number, label="review", comment=f"The website is ready: {url}"
+        comment = (
+            f"The website is ready: {url}\n\nApprove the pull request, and the factory merges it."
         )
+        return IssueUpdate(issue_number=issue_number, label="review", comment=comment)
 
     async def update(self, update: IssueUpdate) -> None:
         await workflow.execute_activity(
