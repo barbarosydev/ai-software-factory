@@ -1,11 +1,11 @@
 Write the content of the website for this customer:
 
-{{ task.issue.issue_body | untrusted("customer_request") }}
+{{ task.request.text | untrusted("customer_request") }}
 
 This is the specification:
 
 {{ task.spec.model_dump_json(indent=2) | untrusted("specification") }}
-{% if task.content %}
+{% if task.content.sections %}
 
 This is the current content:
 

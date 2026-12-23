@@ -11,7 +11,7 @@ from jinja2 import Environment, PackageLoader, StrictUndefined, Template
 
 from factory.guards import wrap_untrusted_input
 
-AgentName = Literal["pm", "developer", "reviewer"]
+AgentName = Literal["pm", "developer", "editor", "reviewer"]
 
 _templates = Environment(
     loader=PackageLoader("factory", "agents"),

@@ -13,6 +13,7 @@ from factory.contracts import SectionContent, SectionSpec, SiteContent, WebsiteS
 PLACEHOLDER = re.compile(
     r"(?i:lorem ipsum|dolor sit amet|placeholder)|\b(?:TODO|TBD|FIXME)\b|\[[^\]]+\]"
 )
+PRICE = re.compile(r"(\d+(?:[.,]\d+)?) ?(?:€|EUR\b|Euro\b)", re.I)
 MARKUP = re.compile(r"</?[a-z][^>]*>|\*\*", re.I)
 
 
@@ -22,13 +23,23 @@ def missing_sections(content: SiteContent, spec: WebsiteSpecification) -> list[s
     return [section.id for section in spec.sections if section.id not in written]
 
 
-def check_content(content: SiteContent, spec: WebsiteSpecification, request: str) -> list[str]:
+def check_content(content: SiteContent, spec: WebsiteSpecification, known_facts: str) -> list[str]:
     """Return what is wrong with the texts. Every section must have content."""
     sections = [(section, content.section(section.id)) for section in spec.sections]
     return [
         *(problem for section, written in sections for problem in _check_section(section, written)),
         *_check_repeats([written for _, written in sections]),
-        *_check_contact([written for _, written in sections], request),
+        *_check_contact([written for _, written in sections], known_facts),
+    ]
+
+
+def missing_prices(content: SiteContent, request: str) -> list[str]:
+    """Name the prices of the request that the page does not have."""
+    texts = " ".join(content.texts())
+    return [
+        f"the customer wrote {match.group()!r}, and it is not on the page"
+        for match in PRICE.finditer(request)
+        if not re.search(rf"(?<![\d.,]){re.escape(match.group(1))}(?!\d)", texts)
     ]
 
 
@@ -60,10 +71,13 @@ def _check_repeats(sections: list[SectionContent]) -> Iterator[str]:
                 yield f"section {section.id!r} repeats {contact!r}; keep it only in its own field"
 
 
-def _check_contact(sections: list[SectionContent], request: str) -> Iterator[str]:
-    """An invented phone number or email address could belong to somebody else."""
-    known = "".join(request.split()).lower()
+def _check_contact(sections: list[SectionContent], known_facts: str) -> Iterator[str]:
+    """Invented or misspelled contact data could belong to somebody else."""
+    known = "".join(known_facts.split()).lower()
     for section in sections:
         for contact in (section.phone, section.email):
             if "".join(contact.split()).lower() not in known:
                 yield f"the customer did not give {contact!r}; leave the field empty"
+        for word in section.address.replace(",", " ").split():
+            if word.lower() not in known:
+                yield f"the customer did not write {word!r}; copy the address exactly"

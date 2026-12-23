@@ -3,20 +3,14 @@
 import pytest
 
 from factory.contracts import Item, Row, SiteContent, WebsiteSpecification
-from factory.sites.content import check_content, missing_sections
+from factory.sites.content import check_content, missing_prices, missing_sections
 from factory.sites.page import render_site
 
 REQUEST = "A page for my café. Call +49 (0)30 1234."
 
 
 def test_sound_content_has_no_problems(spec: WebsiteSpecification, content: SiteContent) -> None:
-    assert missing_sections(content, spec) == []
     assert check_content(content, spec, REQUEST) == []
-
-
-def test_missing_section_is_named(spec: WebsiteSpecification, content: SiteContent) -> None:
-    del content.sections[1]
-    assert missing_sections(content, spec) == ["menu"]
 
 
 @pytest.mark.parametrize(
@@ -43,9 +37,32 @@ def test_everything_is_said_once(spec: WebsiteSpecification, content: SiteConten
     hours.rows = [Row(label="15:00", value="Cake")]
     hours.address = "Weserstraße 5"
     hours.paragraphs = ["Visit us at Weserstraße 5."]
-    assert check_content(content, spec, REQUEST) == [
+    assert check_content(content, spec, REQUEST + " Weserstraße 5") == [
         "'Cake' is on the page 3 times; keep it in one place",
         "section 'hours' repeats 'Weserstraße 5'; keep it only in its own field",
+    ]
+
+
+def test_missing_section_is_named(spec: WebsiteSpecification, content: SiteContent) -> None:
+    del content.sections[1]
+    assert missing_sections(content, spec) == ["menu"]
+
+
+def test_address_has_only_words_of_the_customer(
+    spec: WebsiteSpecification, content: SiteContent
+) -> None:
+    content.sections[2].address = "Weserstrae 5, Berlin"
+    request = REQUEST + " Weserstraße 5 in Berlin"
+    assert check_content(content, spec, request) == [
+        "the customer did not write 'Weserstrae'; copy the address exactly"
+    ]
+
+
+def test_price_of_the_customer_must_be_on_the_page(content: SiteContent) -> None:
+    assert missing_prices(content, "Cake for 4.50 €, open from 8") == []
+    assert missing_prices(content, "Cake for 50 €, tea 5 EUR") == [
+        "the customer wrote '50 €', and it is not on the page",
+        "the customer wrote '5 EUR', and it is not on the page",
     ]
 
 

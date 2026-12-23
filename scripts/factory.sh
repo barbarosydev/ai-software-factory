@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Build one website from a prompt with the local models: PM, developer, browser checks, reviewer.
-# Usage: scripts/build.sh "<prompt>" [--slug <folder-name>]      (task build -- "<prompt>")
+# Start the application: build one website from a prompt, or work on GitHub issues.
+# Usage: scripts/factory.sh build "<prompt>" [--slug <folder-name>]      (task build -- "<prompt>")
+#        scripts/factory.sh run                                          (task run)
 # WEBSITES_REPO  checkout of ai-factory-websites with the browser checks (default: next to this repo)
 # BUILDS_DIR     where the sites are written (default: builds/ in this checkout)
-# Exit code: 0 when the site passed the checks and the review, 1 when the build failed,
+# GITHUB_APP_ENV file with the ids of the GitHub App, for run (default: ~/.config/ai-factory/env)
+# Exit code of build: 0 when the site passed the checks, 1 when the build failed,
 # 2 when the request was rejected or needs an answer first.
 set -euo pipefail
 
@@ -22,7 +24,7 @@ require_cmd npx
   || die "the browser checks are not installed: run npm ci && npx playwright install chromium in $websites_repo"
 [[ -f "$KUBECONFIG" ]] || die "no project kubeconfig at $KUBECONFIG yet: run task up"
 
-# agent_key ROUTE: the LiteLLM key of a route, for the environment of the build only. Never printed.
+# agent_key ROUTE: the LiteLLM key of a route, for the environment of this process only. Never printed.
 agent_key() {
   local key
   key="$(kc get secret "litellm-$1-key" -n ai-platform -o jsonpath='{.data.api_key}' | base64 -d)"
@@ -37,5 +39,18 @@ FACTORY_WEBSITES_REPO="$(cd "$websites_repo" && pwd)"
 FACTORY_BUILDS_DIR="${BUILDS_DIR:-$REPO_ROOT/builds}"
 export FACTORY_PM_AGENT_KEY FACTORY_DEV_AGENT_KEY FACTORY_REVIEW_AGENT_KEY
 export FACTORY_WEBSITES_REPO FACTORY_BUILDS_DIR
+
+if [[ "${1:-}" == "run" ]]; then
+  require_cmd security
+  app_env="${GITHUB_APP_ENV:-$HOME/.config/ai-factory/env}"
+  # shellcheck source=/dev/null
+  [[ -f "$app_env" ]] && source "$app_env"
+  help="see docs/github-app.md"
+  FACTORY_GITHUB_APP_ID="${GITHUB_APP_ID:?not set in $app_env: $help}"
+  FACTORY_GITHUB_INSTALLATION_ID="${GITHUB_INSTALLATION_ID:?not set in $app_env: $help}"
+  FACTORY_GITHUB_PRIVATE_KEY="$(security find-generic-password -s ai-factory-github-app-pem -w | base64 -d)" \
+    || die "no private key ai-factory-github-app-pem in the Keychain: $help"
+  export FACTORY_GITHUB_APP_ID FACTORY_GITHUB_INSTALLATION_ID FACTORY_GITHUB_PRIVATE_KEY
+fi
 
 exec uv run --project "$REPO_ROOT/factory" --locked python -m factory.cli "$@"

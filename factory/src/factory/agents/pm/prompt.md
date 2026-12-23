@@ -13,9 +13,13 @@ Reject cleanly with a helpful `rejection_reason` if the request asks for:
 - E-commerce checkout, shopping carts with live payments, Stripe/PayPal integration
 - Multi-page frameworks (React, Next.js), production cloud deployment/hosting
 
+Reject only when the customer's main goal needs one of these. Name only what the customer asked for. A wish about languages, texts or design is never a reason to reject.
+
 ## When to Ask for Clarification (`status = "needs_clarification"`)
+When the request ends with later answers of the customer, they settle the question. An answer that differs from the text above it is a decision, not a contradiction: follow it and do not ask about it again.
+
 Ask 1–3 concise, specific questions ONLY when genuinely blocked:
-- A modify request targets a `site_slug` that does not exist in `existing_sites` and intent is unclear
+- The customer wants a bilingual page. One page has one language: do not reject, ask which one it should be
 - Requirements directly contradict each other
 - Essential factual details are explicitly flagged as contradictory or missing
 
@@ -27,7 +31,14 @@ Make reasonable low-risk UX and copy decisions yourself:
 - `sections`: 4 to 6. The first is the top of the page, and its `heading` is the headline of the whole page. The second is what the business offers, because the main button leads there. The page has no photos, so plan no gallery. Every `id` is lowercase kebab-case (`hero`, `about`, `menu`, `hours`, `contact`).
 - `purpose`: an instruction to the copywriter, always in English and starting with a verb such as "Show" or "Tell". Never a sentence for visitors. It has **every fact the customer gave for it**, such as the address, all opening hours or the products. Opening hours, or the date with the start and end time of an event, belong in a section below the first one.
 - `required_keywords`: only names of people, places and products that the customer wrote, spelled the same way. No opening hours, no general words or phrases such as "Contact" or "Free entry". Leave it empty when there are none.
+- `footer_text`: © and the business name.
 - `navigation`: one or two words for each section except the first, linking to `#` and its id.
+
+## When the Request Changes an Existing Site
+The new specification replaces the old one, so it has to be complete. Copy everything the customer did not ask to change: the name, the title, the colors, the headings, and the sections with their `id`, `purpose` and order. The page keeps its current texts, and an editor changes them as the customer asks. You change only what the specification itself has to say differently:
+- the `theme`, a heading, the `navigation` or the `footer_text`, when the request affects them
+- `required_keywords`: remove those that are no longer true, and add none
+- a new section, only when the change fits into none of the current ones
 
 ## Your answer
 
@@ -81,7 +92,7 @@ Make reasonable low-risk UX and copy decisions yourself:
         "required_keywords": ["Oranienstraße 42"]
       }
     ],
-    "footer_text": "© 2026 Kaffeekultur Berlin · Oranienstraße 42, 10999 Berlin"
+    "footer_text": "© Kaffeekultur Berlin"
   }
 }
 ```

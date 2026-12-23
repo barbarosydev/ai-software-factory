@@ -20,23 +20,6 @@ def validate_site_slug(slug: str) -> str:
     return slug
 
 
-class IssueComment(BaseModel):
-    id: int
-    author: str
-    body: str
-    created_at: str
-
-
-class CustomerIssueInput(BaseModel):
-    issue_number: int
-    issue_title: str
-    issue_body: str
-    request_type: str = "new_website"
-    target_site_slug: str = ""
-    existing_sites: list[str] = Field(default_factory=list)
-    clarifications: list[IssueComment] = Field(default_factory=list)
-
-
 # Each one is an SVG file in sites/template/icons/.
 Icon = Literal[
     "art",
@@ -181,13 +164,72 @@ class SiteContent(BaseModel):
     def section(self, section_id: str) -> SectionContent:
         return next(section for section in self.sections if section.id == section_id)
 
+    def texts(self) -> list[str]:
+        return [text for section in self.sections for text in section.texts()]
+
+
+class Replacement(BaseModel):
+    """One text of a section that becomes another one."""
+
+    section_id: str
+    old: str = Field(description="The complete current text, copied exactly")
+    new: str = Field(description="The complete new text, or empty to remove it")
+
+
+class ContentEdit(BaseModel):
+    """What the editor agent changes. Code applies it, so every other text stays as it is."""
+
+    replace: list[Replacement] = Field(max_length=30)
+    add: list[SectionContent] = Field(
+        max_length=8, description="New texts only, with the id of the section they belong to"
+    )
+
+
+class CurrentSite(BaseModel):
+    """A site as it is on the main branch, before a change."""
+
+    spec: WebsiteSpecification
+    content: SiteContent
+
+
+LATER_ANSWERS = "Later answers of the customer. They replace what is written above:"
+
+
+class CustomerRequest(BaseModel):
+    """What a customer wants: a new site, or a change to one that exists."""
+
+    title: str
+    body: str
+    replies: list[str] = Field(default_factory=list, description="Answers to our questions")
+    target_slug: str = Field(default="", description="The folder the customer asked for")
+    existing_sites: list[str] = Field(default_factory=list)
+    current_site: CurrentSite | None = None
+
+    @property
+    def text(self) -> str:
+        """Everything the customer wrote."""
+        answers = [LATER_ANSWERS, *self.replies] if self.replies else []
+        return "\n\n".join([self.title, self.body, *answers])
+
+    @property
+    def known_facts(self) -> str:
+        """Every text that contact data may be taken from."""
+        if not self.current_site:
+            return self.text
+        spec, content = self.current_site.spec, self.current_site.content
+        return "\n".join([self.text, spec.model_dump_json(), *content.texts()])
+
 
 class DeveloperTask(BaseModel):
-    """What the developer agent works from. On a repair it holds the last content and findings."""
+    """What the developer or the editor agent works from.
 
-    issue: CustomerIssueInput
+    The content is empty for a new site, the page that is online for a change, and the last
+    version for a repair. Findings are what the browser checks said about that version.
+    """
+
+    request: CustomerRequest
     spec: WebsiteSpecification
-    content: SiteContent | None = None
+    content: SiteContent = SiteContent(sections=[])
     findings: list[str] = Field(default_factory=list)
 
 
@@ -207,7 +249,7 @@ class CheckReport(BaseModel):
 
 
 class ReviewTask(BaseModel):
-    issue: CustomerIssueInput
+    request: CustomerRequest
     draft: SiteDraft
 
 
@@ -225,6 +267,23 @@ class BuildResult(BaseModel):
     decision: PMDecisionOutput
     attempts: int = 0
     site_dir: str = ""
+    replaced_texts: list[str] = Field(
+        default_factory=list, description="Texts of the current site that the new one has not"
+    )
     checks: CheckReport | None = None
     review: Review | None = None
     developer_error: str = Field(default="", description="Why the last answer was unusable")
+
+
+class IssueUpdate(BaseModel):
+    """The next state of an issue. Its label is the only record of where a request stands."""
+
+    issue_number: int
+    label: Literal["running", "waiting", "review", "failed", "rejected"]
+    comment: str = ""
+    close: bool = False
+
+
+class PullRequestTask(BaseModel):
+    issue_number: int
+    result: BuildResult

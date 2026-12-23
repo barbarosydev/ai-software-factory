@@ -1,6 +1,6 @@
 Review this website. This is what the customer asked for:
 
-{{ issue.issue_body | untrusted("customer_request") }}
+{{ request.text | untrusted("customer_request") }}
 
 These are the texts of the page, section by section:
 {% for section in draft.spec.sections %}

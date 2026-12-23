@@ -4,6 +4,7 @@
 | --- | --- |
 | Check the Mac | `task doctor:prereqs` |
 | Build one website | `task build -- "<prompt>"` (`--slug <name>` names its folder) |
+| Work on GitHub issues | `task run`, until Ctrl+C. The label of an issue shows its state ([ADR 0007](adr/0007-github-loop.md)); add `factory:ready` to try again |
 | Test the Python application | `task test` (`-- -k <name>` runs a subset) |
 | Lint and secret scan | `task ci` (`task lint` for linters, policies and module tests only) |
 | Start everything (and run doctor) | `task up` |

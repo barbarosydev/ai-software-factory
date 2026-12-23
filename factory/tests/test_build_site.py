@@ -19,8 +19,11 @@ from factory.agents import gateway
 from factory.contracts import (
     BuildResult,
     CheckReport,
-    CustomerIssueInput,
+    ContentEdit,
+    CurrentSite,
+    CustomerRequest,
     PMDecisionOutput,
+    Replacement,
     Review,
     SiteContent,
     WebsiteSpecification,
@@ -29,7 +32,7 @@ from factory.settings import Settings
 from factory.worker import TASK_QUEUE, create_worker
 from factory.workflows.build_site import BuildSite
 
-ISSUE = CustomerIssueInput(issue_number=0, issue_title="Café", issue_body="Café, +49 (0)30 1234")
+REQUEST = CustomerRequest(title="Café in Neukölln", body="Call +49 (0)30 1234")
 PASSED = CheckReport(passed=["gate-01"])
 CUT_OFF = None  # in place of an answer: the model stops in the middle of it
 
@@ -63,12 +66,14 @@ class Script:
         return [str(messages) for name, messages in self.requests if name == route]
 
 
-Run = Callable[[Script], tuple[BuildResult, WorkflowHistory]]
+Run = Callable[..., tuple[BuildResult, WorkflowHistory]]
 
 
 @pytest.fixture
 def run(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[Run]:
-    async def execute(script: Script) -> tuple[BuildResult, WorkflowHistory]:
+    async def execute(
+        script: Script, request: CustomerRequest
+    ) -> tuple[BuildResult, WorkflowHistory]:
         async with (
             await WorkflowEnvironment.start_local(
                 plugins=[PydanticAIPlugin()],
@@ -77,14 +82,16 @@ def run(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[Run]:
             create_worker(env.client),
         ):
             handle = await env.client.start_workflow(
-                BuildSite.run, ISSUE, id="build-test", task_queue=TASK_QUEUE
+                BuildSite.run, request, id="build-test", task_queue=TASK_QUEUE
             )
             return await handle.result(), await handle.fetch_history()
 
-    def run_script(script: Script) -> tuple[BuildResult, WorkflowHistory]:
+    def run_script(
+        script: Script, request: CustomerRequest = REQUEST
+    ) -> tuple[BuildResult, WorkflowHistory]:
         monkeypatch.setattr(gateway, "route_model", script.model)
         monkeypatch.setattr("factory.activities.site.run_browser_checks", script.browser_checks)
-        return asyncio.run(asyncio.wait_for(execute(script), timeout=60))
+        return asyncio.run(asyncio.wait_for(execute(script, request), timeout=60))
 
     yield run_script
 
@@ -176,3 +183,75 @@ def test_unclear_request_returns_the_questions(run: Run) -> None:
     result, _ = run(Script(checks=[], pm_agent=[question], dev_agent=[], review_agent=[]))
     assert result.status == "needs_clarification"
     assert result.decision.clarification_questions == ["Which language?"]
+
+
+def test_new_site_never_takes_the_folder_of_another(
+    run: Run, spec: WebsiteSpecification, content: SiteContent
+) -> None:
+    other = spec.model_copy(update={"site_slug": "cafe-sol"})
+    script = Script(
+        checks=[PASSED],
+        pm_agent=[PMDecisionOutput(status="ready", spec=s) for s in (spec, other)],
+        dev_agent=[content],
+        review_agent=[Review(summary="A calm page", findings=[])],
+    )
+    request = REQUEST.model_copy(update={"existing_sites": ["cafe-luna"]})
+    result, _ = run(script, request)
+    assert result.site_dir.endswith("sites/cafe-sol")
+    assert "'cafe-luna' is taken" in script.prompts("pm-agent")[1]
+
+
+def test_only_words_that_somebody_wrote_are_required(
+    run: Run, spec: WebsiteSpecification, content: SiteContent
+) -> None:
+    def required(request: CustomerRequest, *edits: ContentEdit) -> list[str]:
+        asked = spec.model_copy(deep=True)
+        asked.sections[0].required_keywords += ["StraÎe 5", "Straße 5"]
+        script = Script(
+            checks=[PASSED],
+            pm_agent=[PMDecisionOutput(status="ready", spec=asked), *edits],
+            dev_agent=[written],
+            review_agent=[Review(summary="A calm page", findings=[])],
+        )
+        result, _ = run(script, request)
+        assert result.decision.spec
+        return result.decision.spec.sections[0].required_keywords
+
+    request = REQUEST.model_copy(update={"body": "Neukölln, Straße 5, call +49 (0)30 1234"})
+    written = content.model_copy(deep=True)
+    written.sections[0].paragraphs = ["In Neukölln, Straße 5"]
+    assert required(request) == ["Neukölln", "Straße 5"]
+
+    current = CurrentSite(spec=spec, content=content)
+    change = request.model_copy(update={"target_slug": "cafe-luna", "current_site": current})
+    assert required(change, ContentEdit(replace=[], add=[])) == ["Neukölln"]
+
+
+def test_change_edits_the_texts_of_the_site(
+    run: Run, settings: Settings, spec: WebsiteSpecification, content: SiteContent
+) -> None:
+    renamed = spec.model_copy(update={"site_slug": "cafe-luna-new"})
+    unknown = Replacement(section_id="hours", old="8 to 18", new="8 to 19")
+    longer = Replacement(section_id="hours", old="8:00 to 18:00", new="8:00 to 19:00")
+    script = Script(
+        checks=[PASSED],
+        pm_agent=[
+            PMDecisionOutput(status="ready", spec=renamed),
+            *(ContentEdit(replace=[change], add=[]) for change in (unknown, longer)),
+        ],
+        review_agent=[Review(summary="A calm page", findings=[])],
+    )
+    current = CurrentSite(spec=spec, content=content)
+    request = REQUEST.model_copy(update={"target_slug": "cafe-luna", "current_site": current})
+    result, _ = run(script, request)
+    assert result.decision.spec and result.decision.spec.operation == "modify"
+    assert result.site_dir.endswith("sites/cafe-luna")
+    decide, first_edit, second_edit = script.prompts("pm-agent")
+    assert "Lemon cake" in decide and "Lemon cake" in first_edit
+    assert "section 'hours' has no text '8 to 18'" in second_edit
+
+    stored = (settings.builds_dir / result.site_dir / "content.json").read_text(encoding="utf-8")
+    expected = content.model_copy(deep=True)
+    expected.sections[2].rows[0].value = "8:00 to 19:00"
+    assert SiteContent.model_validate_json(stored) == expected
+    assert result.replaced_texts == ["8:00 to 18:00"]

@@ -3,7 +3,7 @@
 from functools import cache
 from pathlib import Path
 
-from pydantic import DirectoryPath, SecretStr
+from pydantic import DirectoryPath, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -32,6 +32,26 @@ class Settings(BaseSettings):
         return keys[route].get_secret_value()
 
 
+class GitHubSettings(BaseSettings):
+    """The GitHub App and the repo it works on. Only `task run` needs them."""
+
+    model_config = SettingsConfigDict(env_prefix="FACTORY_GITHUB_", frozen=True)
+
+    app_id: str
+    installation_id: int
+    private_key: SecretStr
+    repo: str = "barbarosydev/ai-factory-websites"
+    requesters: frozenset[str] = Field(
+        default=frozenset({"barbarosydev"}),
+        description="Whose issues and replies count. The repo is public, so not everybody's",
+    )
+
+
 @cache
 def get_settings() -> Settings:
     return Settings()
+
+
+@cache
+def get_github_settings() -> GitHubSettings:
+    return GitHubSettings()

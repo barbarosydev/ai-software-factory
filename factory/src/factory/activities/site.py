@@ -25,7 +25,9 @@ async def check_site(draft: SiteDraft) -> CheckReport:
     sandbox = SiteSandbox(site_dir)
     for name, text in render_site(draft.spec, draft.content).items():
         sandbox.write_file(name, text)
+    # A later change starts from these two.
     sandbox.write_file("spec.json", draft.spec.model_dump_json(indent=2) + "\n")
+    sandbox.write_file("content.json", draft.content.model_dump_json(indent=2) + "\n")
 
     worktree = site_dir.parents[1]
     return await run_browser_checks(settings.websites_repo, worktree, draft.spec.site_slug)

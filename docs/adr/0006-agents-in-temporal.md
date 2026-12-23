@@ -8,7 +8,7 @@ One build is a chain of slow model requests on a laptop. In the first version ea
 
 ## Decision
 
-- **One workflow.** `BuildSite` runs the PM agent, then up to three rounds of developer agent and browser checks, then the reviewer agent. Local builds and, later, GitHub issues use the same one.
+- **One workflow.** `BuildSite` runs the PM agent, then up to three rounds of developer agent and browser checks, then the reviewer agent. Local builds and [GitHub issues](0007-github-loop.md) use the same one.
 - **Durable model requests.** The PM and developer agents carry Pydantic AI's `TemporalDurability`. The agent loop runs in the workflow and each model request is its own activity with a timeout, a heartbeat and retries.
 - **The reviewer advises, code decides.** A build is verified when all browser checks pass. The notes of the reviewer agent are for the person who merges the site. As a gate, `gemma4:e4b` was wrong in both directions: it approved pages with a missing closing day and rejected three correct ones for an address that was there. It can become a gate again when evals show that a model is good enough.
 - **The review is one activity.** The reviewer agent needs two full-page screenshots. Inside the workflow they would be stored in the history with every request, close to Temporal's 2 MB limit. So the activity reads them from disk and runs the agent there. A review is one or two requests, so little is repeated after a crash.
@@ -19,7 +19,7 @@ One build is a chain of slow model requests on a laptop. In the first version ea
 - **Only Temporal retries.** Retries in the OpenAI client and LiteLLM are off for the agents. With three layers one bad request became 27 model calls.
 - **Prompts are files.** Each agent has `prompt.md` and a Jinja2 template `task.md.j2`, so no prompt is put together in Python.
 - **Routes, not keys.** An agent names its LiteLLM route. The worker turns the name into a model with the key from its environment, so Temporal stores only the name.
-- **The command brings its worker.** `task build` runs the worker in its own process.
+- **The command brings its worker.** `task build` and `task run` run the worker in their own process.
 
 ## Consequences
 

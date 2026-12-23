@@ -1,3 +1,13 @@
 Decide on this customer request:
 
-{{ issue.model_dump_json(indent=2) | untrusted("customer_issue") }}
+{{ request.text | untrusted("customer_request") }}
+{% if request.current_site %}
+
+It changes the site `{{ request.target_slug }}`, which is online with this specification:
+
+{{ request.current_site.spec.model_dump_json() | untrusted("current_specification") }}
+
+These are its texts:
+
+{{ request.current_site.content.model_dump_json() | untrusted("current_content") }}
+{% endif %}

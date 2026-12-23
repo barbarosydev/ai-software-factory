@@ -1,51 +1,94 @@
-"""Builds one website from a prompt and prints how it went."""
+"""The commands of the factory: build one website from a prompt, or work on GitHub issues."""
 
 import argparse
 import asyncio
 import logging
 import sys
+from collections.abc import AsyncIterator
+from contextlib import AbstractContextManager, asynccontextmanager, suppress
 from datetime import datetime, timedelta
 
+from githubkit.exception import GitHubException
 from opentelemetry import trace
-from temporalio.client import WorkflowFailureError
-from temporalio.exceptions import ActivityError
+from temporalio.client import Client, WorkflowFailureError
+from temporalio.exceptions import WorkflowAlreadyStartedError
+from temporalio.service import RPCError
 
-from factory.contracts import BuildResult, CustomerIssueInput
+from factory.activities.issues import due_issues
+from factory.contracts import BuildResult, CustomerRequest
+from factory.errors import root_cause
 from factory.settings import Settings, get_settings
 from factory.telemetry import phoenix_exporter, setup_tracing
 from factory.worker import TASK_QUEUE, connect, create_worker
 from factory.workflows.build_site import BuildSite
+from factory.workflows.handle_issue import HandleIssue
 
 # A request that needs a person is not an error, but there is no website either.
 EXIT_CODES = {"verified": 0, "failed": 1, "rejected": 2, "needs_clarification": 2}
+POLL_SECONDS = 30
 
 
-async def build(issue: CustomerIssueInput, settings: Settings) -> BuildResult:
-    """Run the workflow with a worker inside this process, so one command is enough."""
+@asynccontextmanager
+async def running_worker(settings: Settings) -> AsyncIterator[Client]:
+    """Run a worker inside this process, so one command is enough."""
     tracing = setup_tracing(phoenix_exporter(settings.phoenix_url))
-    build_id = f"build-{datetime.now():%Y%m%d-%H%M%S}"
-    print(
-        f"Building. Follow it at http://temporal.localhost:8080/namespaces/"
-        f"{settings.temporal_namespace}/workflows/{build_id}",
-        flush=True,
-    )
     try:
         client = await connect(settings)
-        # The parent span puts all agents of a build in one trace.
-        span = trace.get_tracer(__name__).start_as_current_span(
-            "build site", attributes={"openinference.span.kind": "CHAIN", "session.id": build_id}
-        )
         async with create_worker(client):
-            with span:
-                return await client.execute_workflow(
-                    BuildSite.run,
-                    issue,
-                    id=build_id,
-                    task_queue=TASK_QUEUE,
-                    execution_timeout=timedelta(hours=1),
-                )
+            yield client
     finally:
         tracing.shutdown()
+
+
+def one_trace(name: str, workflow_id: str) -> AbstractContextManager[trace.Span]:
+    """Return the parent span that puts all agents of a workflow in one trace."""
+    return trace.get_tracer(__name__).start_as_current_span(
+        name, attributes={"openinference.span.kind": "CHAIN", "session.id": workflow_id}
+    )
+
+
+def workflow_url(settings: Settings, workflow_id: str) -> str:
+    namespace = settings.temporal_namespace
+    return f"http://temporal.localhost:8080/namespaces/{namespace}/workflows/{workflow_id}"
+
+
+async def build(request: CustomerRequest, settings: Settings) -> BuildResult:
+    build_id = f"build-{datetime.now():%Y%m%d-%H%M%S}"
+    print(f"Building. Follow it at {workflow_url(settings, build_id)}", flush=True)
+    async with running_worker(settings) as client:
+        with one_trace("build site", build_id):
+            return await client.execute_workflow(
+                BuildSite.run,
+                request,
+                id=build_id,
+                task_queue=TASK_QUEUE,
+                execution_timeout=timedelta(hours=1),
+            )
+
+
+async def work_on_issues(settings: Settings) -> None:
+    """Start a workflow for every issue that is due, until the process is stopped."""
+    print("Waiting for issues with the label factory:ready. Stop with Ctrl+C.", flush=True)
+    async with running_worker(settings) as client:
+        while True:
+            try:
+                for number in await due_issues():
+                    await start_issue(client, settings, number)
+            except (GitHubException, RPCError) as error:  # offline: the next round may work
+                print(f"Could not look for issues: {error!r}", file=sys.stderr, flush=True)
+            await asyncio.sleep(POLL_SECONDS)
+
+
+async def start_issue(client: Client, settings: Settings, number: int) -> None:
+    workflow_id = f"issue-{number}"
+    try:
+        with one_trace("handle issue", workflow_id):
+            await client.start_workflow(
+                HandleIssue.run, number, id=workflow_id, task_queue=TASK_QUEUE
+            )
+    except WorkflowAlreadyStartedError:
+        return
+    print(f"Issue #{number}: {workflow_url(settings, workflow_id)}", flush=True)
 
 
 def describe(result: BuildResult, settings: Settings) -> str:
@@ -71,30 +114,26 @@ def describe(result: BuildResult, settings: Settings) -> str:
     return "\n".join(lines)
 
 
-def root_cause(error: BaseException) -> BaseException:
-    """Return the error that ended the build, without the ones Temporal wraps around it."""
-    while isinstance(error, WorkflowFailureError | ActivityError) and error.__cause__:
-        error = error.__cause__
-    return error
-
-
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="task build --", description=__doc__)
-    parser.add_argument("prompt", help="what the website is for and what it should contain")
-    parser.add_argument("--slug", default="", help="folder name of the site, such as cafe-luna")
+    parser = argparse.ArgumentParser(prog="factory", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    build_parser = commands.add_parser("build", help="build one website from a prompt")
+    build_parser.add_argument("prompt", help="what the website is for and what it should contain")
+    build_parser.add_argument("--slug", default="", help="folder name, such as cafe-luna")
+    commands.add_parser("run", help="work on the issues of ai-factory-websites")
     args = parser.parse_args()
 
-    issue = CustomerIssueInput(
-        issue_number=0,
-        issue_title="New website",
-        issue_body=args.prompt,
-        target_site_slug=args.slug,
-    )
     # Temporal logs every retry with a stack trace. The history shows them better.
     logging.getLogger("temporalio").setLevel(logging.ERROR)
     settings = get_settings()
+    if args.command == "run":
+        with suppress(KeyboardInterrupt):
+            asyncio.run(work_on_issues(settings))
+        return 0
+
+    request = CustomerRequest(title="New website", body=args.prompt, target_slug=args.slug)
     try:
-        result = asyncio.run(build(issue, settings))
+        result = asyncio.run(build(request, settings))
     except WorkflowFailureError as exc:
         print(f"FAILED: {root_cause(exc)}", file=sys.stderr)
         return 1
