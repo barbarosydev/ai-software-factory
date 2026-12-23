@@ -17,7 +17,7 @@ if command -v mise >/dev/null 2>&1 && [[ -f "$REPO_ROOT/mise.toml" ]]; then
 fi
 
 # Every cluster command uses the project kubeconfig and nothing else.
-# Your global ~/.kube/config (and any AKS context in it) is never read.
+# Your global ~/.kube/config is never read.
 # USER_KUBECONFIG remembers where your own kubeconfig lives, only so the cluster
 # scripts can prove they left it unchanged (they hash it, never print it).
 USER_KUBECONFIG="${USER_KUBECONFIG:-${KUBECONFIG:-$HOME/.kube/config}}"

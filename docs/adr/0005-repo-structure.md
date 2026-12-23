@@ -4,7 +4,7 @@ Accepted, 2026-12-22
 
 ## Context
 
-The first draft of this repo had Terraform, the cluster config, policies and tests side by side at the top, all prompts in one folder, and the wiring of the platform inside the local environment. An AKS environment would have copied that wiring.
+The first draft of this repo had Terraform, the cluster config, policies and tests side by side at the top, all prompts in one folder, and the wiring of the platform inside the local environment. A second environment would have copied that wiring.
 
 ## Decision
 
@@ -13,7 +13,7 @@ The first draft of this repo had Terraform, the cluster config, policies and tes
 - Workflows and activities are separate folders, because workflow code must be deterministic. Pydantic AI turns model calls and agent tools into activities itself, so `activities/` holds only GitHub, the browser checks and the review ([ADR 0006](0006-agents-in-temporal.md)).
 - Imports go one way, and a test checks it: workflows, then activities, then agents, then `sites/`. Shared modules such as `contracts.py` are open to all.
 - The `platform` module combines the service modules and pins every version. An environment sets only what differs.
-- A folder is created when it has content. Planned folders are listed in the README's phases, not added empty.
+- A folder is created when it has content.
 
 ## Consequences
 

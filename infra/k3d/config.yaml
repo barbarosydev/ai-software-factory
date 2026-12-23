@@ -28,7 +28,7 @@ options:
     wait: true
     timeout: 180s
   kubeconfig:
-    # Never touch ~/.kube/config: it holds real AKS contexts. The setup script
+    # Never touch ~/.kube/config: it holds other clusters. The setup script
     # writes the project kubeconfig to .kube/config instead.
     updateDefaultKubeconfig: false
     switchCurrentContext: false

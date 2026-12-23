@@ -20,4 +20,3 @@ GitHub gives an App write access to a whole repo, never to one folder.
 - One pull request can change an agent and the platform it needs.
 - The bot has no access to the factory's own code, with no extra rules to maintain.
 - A change to a browser check that an agent depends on still needs two pull requests.
-- History before this date is in the old repos.

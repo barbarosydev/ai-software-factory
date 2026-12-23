@@ -8,5 +8,3 @@
 - [0006. How the agents run in Temporal](0006-agents-in-temporal.md)
 - [0007. How the factory works on GitHub issues](0007-github-loop.md)
 - [0008. The factory runs in the cluster](0008-factory-in-the-cluster.md)
-
-They replace the 24 records of the first version, which stay readable in the old repos.

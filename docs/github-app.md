@@ -1,8 +1,6 @@
 # GitHub App
 
-The factory works on issues as a GitHub App, not as a person. The App of the first version is reused, so there is nothing to do when `ai-factory` was set up on this Mac.
-
-For a new App:
+The factory works on issues as a GitHub App, not as a person. Set it up once:
 
 1. Open [New GitHub App](https://github.com/settings/apps/new). Turn the webhook off. Give it these repository permissions: **Contents**, **Issues** and **Pull requests**, each read and write.
 2. Install it on `ai-factory-websites` only. The number at the end of the page address is the installation id.

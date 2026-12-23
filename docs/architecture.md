@@ -1,6 +1,6 @@
 # Architecture
 
-This page describes the platform. The Python application in `factory/` is being built phase by phase; the [README](../README.md#status) says what exists.
+This page describes the platform. The [README](../README.md) describes the factory that runs on it.
 
 One command, `task up`, starts Ollama on the Mac, creates or resumes the local `k3d` Kubernetes cluster (`ai-software-factory`), applies the Terraform platform stack (`ai-platform`), and runs `task doctor` to verify every component end-to-end.
 

@@ -100,7 +100,7 @@ Docker Desktop's own proxy setting ("system", following macOS) does not get in t
 
 ## Registry access
 
-If Docker Desktop is signed in to an organization, the organization can block images by registry or publisher; a blocked image fails with `image access restricted`. Signing out of Docker Desktop lifts those rules. `task doctor:prereqs` warns (`docker-signin`) while Docker Desktop holds a Docker Hub login; it reads only the server names of stored logins, never the credentials. While this Mac was signed in to a work organization, `curlimages/curl` was blocked, so the probe pods use the official `busybox` image, which is allowed almost everywhere.
+If Docker Desktop is signed in to an organization, the organization can block images by registry or publisher; a blocked image fails with `image access restricted`. Signing out of Docker Desktop lifts those rules. `task doctor:prereqs` warns (`docker-signin`) while Docker Desktop holds a Docker Hub login; it reads only the server names of stored logins, never the credentials. Such rules can block `curlimages/curl`, so the probe pods use the official `busybox` image, which is allowed almost everywhere.
 
 ## Ports
 

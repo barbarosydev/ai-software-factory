@@ -1,6 +1,6 @@
 # infra/terraform/modules/postgres
 
-Installs the CloudNativePG operator (`0.29.1`, operator `1.30.1`) and a single-instance PostgreSQL `16` cluster (`cluster` chart `0.9.0`) in the target namespace.
+Installs the CloudNativePG operator (`0.29.1`, operator `1.30.1`) and a single-instance PostgreSQL `18` cluster (`cluster` chart `0.9.0`) in the target namespace.
 
 ## What it provisions
 

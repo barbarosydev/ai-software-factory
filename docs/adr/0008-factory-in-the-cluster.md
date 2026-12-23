@@ -4,7 +4,7 @@ Accepted, 2026-12-23
 
 ## Context
 
-`task run` worked on issues from a terminal on the Mac. It stopped when the terminal closed, read the key of the GitHub App itself, and could not move to a cloud cluster.
+`task run` worked on issues from a terminal on the Mac. It stopped when the terminal closed and read the key of the GitHub App itself.
 
 ## Decision
 
@@ -22,4 +22,3 @@ Accepted, 2026-12-23
 - The factory works on issues whenever the cluster runs. `task down` stops it; Temporal continues an open workflow after the next `task up`.
 - `task build` next to a running issue makes Ollama switch between models, and both get slower.
 - The image is about 1 GB compressed, 4 GB on disk, most of it browsers.
-- For AKS the image goes to a registry, and its digest replaces the tag.

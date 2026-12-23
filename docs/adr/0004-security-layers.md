@@ -4,7 +4,7 @@ Accepted, 2026-12-22
 
 ## Context
 
-Agents read text written by strangers, coding assistants work in this repo, and the Mac's own kubeconfig holds real AKS contexts.
+Agents read text written by strangers, coding assistants work in this repo, and the Mac's own kubeconfig holds other clusters.
 
 ## Decision
 
@@ -17,4 +17,4 @@ Agents read text written by strangers, coding assistants work in this repo, and 
 ## Consequences
 
 - One mistake is stopped by another layer.
-- The local platform relies on loopback-only ports. A cloud environment needs logins and TLS before anything is exposed ([aks.md](../aks.md)).
+- The platform relies on loopback-only ports. Temporal and Phoenix have no login, so neither may be exposed.
