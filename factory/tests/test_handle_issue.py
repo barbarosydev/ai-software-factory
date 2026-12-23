@@ -19,6 +19,7 @@ from factory.contracts import (
     PullRequestTask,
     WebsiteSpecification,
 )
+from factory.errors import UNKNOWN_SITE
 from factory.workflows.handle_issue import HandleIssue
 
 
@@ -40,6 +41,8 @@ def handle(script: BuildResult | str | None) -> tuple[str, list[IssueUpdate]]:
 
     @activity.defn
     async def read_request(issue_number: int) -> CustomerRequest | None:
+        if body == "unknown site":
+            raise ApplicationError("There is no site 'x'", type=UNKNOWN_SITE, non_retryable=True)
         return None if body is None else CustomerRequest(title="Café", body=body)
 
     @activity.defn
@@ -103,6 +106,13 @@ def test_rejection_closes_the_issue() -> None:
     label, updates = handle(BuildResult(status="rejected", decision=decision))
     assert (label, updates[-1].close) == ("rejected", True)
     assert "It needs a login" in updates[-1].comment
+
+
+def test_change_of_an_unknown_site_closes_the_issue() -> None:
+    label, updates = handle("unknown site")
+    assert [update.label for update in updates] == [label] == ["rejected"]
+    assert updates[-1].close
+    assert updates[-1].comment.startswith("There is no site 'x'\n\nPlease open a new issue")
 
 
 def test_crash_is_not_left_as_running() -> None:

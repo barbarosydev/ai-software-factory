@@ -15,6 +15,7 @@ from factory.contracts import (
     SiteContent,
     WebsiteSpecification,
 )
+from factory.errors import UNKNOWN_SITE
 from factory.settings import get_github_settings
 
 LABEL_PREFIX = "factory:"
@@ -90,7 +91,9 @@ async def read_request(issue_number: int) -> CustomerRequest | None:
     slug, sites = target_slug(body), await _site_names()
     if is_change(body) and slug not in sites:
         raise ApplicationError(
-            f"there is no site {slug!r}. Sites: {', '.join(sites)}", non_retryable=True
+            f"There is no site {slug!r}. Sites: {', '.join(sites)}",
+            type=UNKNOWN_SITE,
+            non_retryable=True,
         )
     replies = [c["body"] for c in await _comments(issue_number) if _is_requester(c)]
     return CustomerRequest(

@@ -3,6 +3,7 @@
 from temporalio.client import WorkflowFailureError
 from temporalio.exceptions import ActivityError, ChildWorkflowError
 
+UNKNOWN_SITE = "UnknownSite"  # the type of the error when a customer names a site we do not have
 WRAPPERS = (WorkflowFailureError, ActivityError, ChildWorkflowError)
 
 
