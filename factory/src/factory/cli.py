@@ -19,7 +19,7 @@ from factory.contracts import BuildResult, CustomerRequest
 from factory.errors import root_cause
 from factory.settings import Settings, get_settings
 from factory.telemetry import phoenix_exporter, setup_tracing
-from factory.worker import TASK_QUEUE, connect, create_worker
+from factory.worker import ISSUES_QUEUE, connect, create_worker
 from factory.workflows.build_site import BuildSite
 from factory.workflows.handle_issue import HandleIssue
 
@@ -29,12 +29,12 @@ POLL_SECONDS = 30
 
 
 @asynccontextmanager
-async def running_worker(settings: Settings) -> AsyncIterator[Client]:
-    """Run a worker inside this process, so one command is enough."""
+async def running_worker(settings: Settings, task_queue: str) -> AsyncIterator[Client]:
+    """Run a worker for a task queue inside this process, so one command is enough."""
     tracing = setup_tracing(phoenix_exporter(settings.phoenix_url))
     try:
         client = await connect(settings)
-        async with create_worker(client):
+        async with create_worker(client, task_queue):
             yield client
     finally:
         tracing.shutdown()
@@ -52,24 +52,31 @@ def workflow_url(settings: Settings, workflow_id: str) -> str:
     return f"http://temporal.localhost:8080/namespaces/{namespace}/workflows/{workflow_id}"
 
 
+async def run_build(
+    client: Client, request: CustomerRequest, build_id: str, task_queue: str
+) -> BuildResult:
+    with one_trace("build site", build_id):
+        return await client.execute_workflow(
+            BuildSite.run,
+            request,
+            id=build_id,
+            task_queue=task_queue,
+            execution_timeout=timedelta(hours=1),
+        )
+
+
 async def build(request: CustomerRequest, settings: Settings) -> BuildResult:
     build_id = f"build-{datetime.now():%Y%m%d-%H%M%S}"
     print(f"Building. Follow it at {workflow_url(settings, build_id)}", flush=True)
-    async with running_worker(settings) as client:
-        with one_trace("build site", build_id):
-            return await client.execute_workflow(
-                BuildSite.run,
-                request,
-                id=build_id,
-                task_queue=TASK_QUEUE,
-                execution_timeout=timedelta(hours=1),
-            )
+    # The site is written to the disk of this process, so no other worker may take a part of it.
+    async with running_worker(settings, task_queue=build_id) as client:
+        return await run_build(client, request, build_id, task_queue=build_id)
 
 
 async def work_on_issues(settings: Settings) -> None:
     """Start a workflow for every issue that is due, until the process is stopped."""
-    print("Waiting for issues with the label factory:ready. Stop with Ctrl+C.", flush=True)
-    async with running_worker(settings) as client:
+    print("Waiting for issues with the label factory:ready.", flush=True)
+    async with running_worker(settings, ISSUES_QUEUE) as client:
         while True:
             try:
                 for number in await due_issues():
@@ -84,7 +91,7 @@ async def start_issue(client: Client, settings: Settings, number: int) -> None:
     try:
         with one_trace("handle issue", workflow_id):
             await client.start_workflow(
-                HandleIssue.run, number, id=workflow_id, task_queue=TASK_QUEUE
+                HandleIssue.run, number, id=workflow_id, task_queue=ISSUES_QUEUE
             )
     except WorkflowAlreadyStartedError:
         return

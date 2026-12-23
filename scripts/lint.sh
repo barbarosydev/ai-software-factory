@@ -118,7 +118,7 @@ if [[ -n "$py_files" ]]; then
 fi
 
 require_cmd uv
-run "mypy (factory)" uv run --quiet --directory "$REPO_ROOT/factory" --locked mypy --no-error-summary src tests
+run "mypy (factory)" uv run --quiet --directory "$REPO_ROOT/factory" --locked mypy --no-error-summary src tests evals
 
 # --- JSON and YAML syntax --------------------------------------------------
 
@@ -151,7 +151,7 @@ run "conftest verify (policy unit tests)" conftest verify --no-color --policy in
 run "policy: write-only secrets, helm release contract" ct --namespace terraform.secrets --namespace terraform.helm \
   $(tracked 'infra/terraform/modules/*/*.tf' 'infra/terraform/environments/*/*.tf' | grep -v '/tests/')
 run "policy: providers use the project kubeconfig" ct --namespace terraform.providers infra/terraform/environments/local/providers.tf
-run "policy: images pinned by digest" ct --namespace images infra/terraform/modules/platform/variables.tf infra/k3d/config.yaml .mcp.json
+run "policy: images pinned by digest" ct --namespace images infra/terraform/modules/platform/variables.tf infra/k3d/config.yaml factory/Dockerfile .mcp.json
 run "policy: k3d binds to loopback only" ct --namespace k3d infra/k3d/config.yaml
 # shellcheck disable=SC2046
 run "policy: workflows have a read-only token, actions pinned by SHA" ct --namespace github $(tracked '.github/workflows/*.yml')

@@ -8,13 +8,14 @@ One command, `task up`, starts Ollama on the Mac, creates or resumes the local `
 flowchart LR
   subgraph mac["Mac (Apple Silicon, 36 GB RAM)"]
     ollama["Ollama (native, :11434)<br/>gemma4:12b, gemma4:e4b"]
-    worker["Temporal CLI & SDK workers<br/>(Mac host)"]
+    worker["task build, task eval, Temporal CLI"]
     browser["Browser / curl"]
     subgraph docker["Docker Desktop (8 CPUs, 12 GB RAM, 2 GB swap)"]
       subgraph k3d["k3d cluster ai-software-factory (k3s v1.37.2+k3s1)"]
         traefik["Traefik Ingress :8080"]
         svclb["k3s ServiceLB :7233"]
         subgraph ns["namespace ai-platform (Terraform)"]
+          factory["Factory<br/>(Python worker, agents, browser checks)"]
           litellm["LiteLLM Gateway & Admin UI<br/>(1.109.1)"]
           temporal["Temporal Server & Web UI<br/>(chart 1.8.0, server 1.32.2, UI 2.56.1)"]
           phoenix["Arize Phoenix UI & OTLP<br/>(version-22.0.1, ELv2)"]
@@ -33,6 +34,8 @@ flowchart LR
   traefik --> phoenix
   worker -->|"gRPC localhost:7233"| svclb
   svclb --> temporal
+  factory --> litellm & temporal & phoenix
+  factory -->|"HTTPS"| github["GitHub API"]
   litellm --> svc
   svc -->|"host.k3d.internal:11434"| ollama
   litellm -->|"user: litellm"| pg
@@ -49,10 +52,11 @@ flowchart LR
 | **Traefik** | `kube-system` (`:8080`) | Bundled with k3s | Routes `http://litellm.localhost:8080`, `http://temporal.localhost:8080`, and `http://phoenix.localhost:8080` over a single host port without `kubectl port-forward`. |
 | **CloudNativePG & PostgreSQL** | `ai-platform` (`infra/terraform/modules/postgres`) | Operator chart `0.29.1`, Cluster chart `0.9.0`, PostgreSQL `18` | Runs one shared PostgreSQL instance (`ai-postgres-cluster`) with four isolated databases (`temporal`, `temporal_visibility`, `litellm`, `phoenix`) and strict `pg_hba` per-role isolation (`temporal`, `litellm`, and `phoenix` users). |
 | **Model Backend Service** | `ai-platform` (`infra/terraform/modules/model-backend`) | Kubernetes `Service/v1` | `ExternalName` Service named `ollama` pointing at `host.k3d.internal:11434`. Decouples LiteLLM from where the model server runs. |
-| **LiteLLM** | `ai-platform` (`infra/terraform/modules/litellm`) | Chart & image `1.109.1` | OpenAI-compatible model gateway and Admin UI (`/ui`). Maps `pm-agent` -> `gemma4:12b` and `dev-agent` / `review-agent` -> `gemma4:e4b`, with one scoped virtual API key per agent. |
+| **LiteLLM** | `ai-platform` (`infra/terraform/modules/litellm`) | Chart & image `1.109.1` | OpenAI-compatible model gateway and Admin UI (`/ui`). Maps `pm-agent` / `review-agent` -> `gemma4:12b` and `dev-agent` -> `gemma4:e4b`, with one scoped virtual API key per agent. |
 | **Temporal** | `ai-platform` (`infra/terraform/modules/temporal`) | Chart `1.8.0` (server `1.32.2`, UI `2.56.1`) | Durable workflow orchestrator (`frontend`, `history`, `matching`, `worker`, `web`) backed by PostgreSQL persistence and SQL visibility. Exposes gRPC on `localhost:7233` to the Mac and the Web UI on `http://temporal.localhost:8080`. |
 | **Arize Phoenix** | `ai-platform` (`infra/terraform/modules/observability`) | Image `version-22.0.1` (Elastic License 2.0) | Self-hosted OpenTelemetry / OpenInference trace store and UI (`http://phoenix.localhost:8080`, `POST /v1/traces`) backed by the isolated `phoenix` PostgreSQL database with 7-day trace retention and loopback-only no-auth. |
-| **Network Policies** | `ai-platform` (`infra/terraform/modules/network-policies`) | 9 `NetworkPolicy` resources | `default-deny-all` + least-privilege ingress/egress across Traefik, CloudNativePG, LiteLLM, Temporal, Phoenix (Postgres-only egress), Jobs, and smoke probes ([ADR 0004](adr/0004-security-layers.md)). |
+| **Factory** | `ai-platform` (`infra/terraform/modules/factory`) | Image built from `factory/Dockerfile` | Polls GitHub for issues and is the Temporal worker that runs the agents and the browser checks ([ADR 0008](adr/0008-factory-in-the-cluster.md)). Only installed when a GitHub App is set up. |
+| **Network Policies** | `ai-platform` (`infra/terraform/modules/network-policies`) | 10 `NetworkPolicy` resources | `default-deny-all` + least-privilege ingress/egress across Traefik, CloudNativePG, LiteLLM, Temporal, Phoenix (Postgres-only egress), the factory (no way in), Jobs, and smoke probes ([ADR 0004](adr/0004-security-layers.md)). |
 
 ## Network and port map
 
@@ -94,7 +98,7 @@ Requests and limits are set in the Terraform values templates and manifests: mem
 | --- | --- | --- | --- |
 | **k3d cluster (`k3d-ai-software-factory-server-0` + `serverlb`)** | **3.05 GiB** (`26.3%` of limit) | 12.0 GiB Docker Desktop ceiling | Includes k3s control plane, containerd, CoreDNS, Traefik, ServiceLB, PostgreSQL (`267 MiB`), LiteLLM (`699 MiB`), Arize Phoenix (`448 MiB`), and Temporal (`390 MiB`). |
 | **Ollama (idle, no models loaded)** | **~0.1 GiB** | — | Models unload automatically on `task down` or after idle timeout. |
-| **Ollama (`gemma4:12b` loaded)** | **~8.9 GiB** | — | Used by `pm-agent`. |
-| **Ollama (`gemma4:e4b` loaded)** | **~9.8 GiB** | — | Used by `dev-agent` and `review-agent` (9.5 GB on disk). |
+| **Ollama (`gemma4:12b` loaded)** | **~8.9 GiB** | — | Used by `pm-agent` and `review-agent`. |
+| **Ollama (`gemma4:e4b` loaded)** | **~9.8 GiB** | — | Used by `dev-agent` (9.5 GB on disk). |
 | **macOS, browser, IDE, Claude Code** | **~10.0 GiB** | — | Host OS and developer tools. |
 | **Free headroom** | **~14.5 GiB** (1 model) / **~4.7 GiB** (both models) | — | Comfortable margin without swap pressure. |

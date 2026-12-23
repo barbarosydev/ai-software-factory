@@ -1,0 +1,58 @@
+name: reviews
+cases:
+  - name: right-coffee
+    inputs: &coffee
+      site: kaffeekultur-berlin
+      request: "A website for Kaffeekultur Berlin, Oranienstraße 42, 10999 Berlin. Espresso 3.20 €, flat white 4.10 €, cardamom bun 3.90 €. Open Monday to Friday 8 to 18, Saturday and Sunday 10 to 17. Jazz night every Friday from 18:30, cupping workshop on Saturday 11:00 to 12:30 for 15 EUR, booking at hello@kaffeekultur.example. Contact: hallo@kaffeekultur-berlin.example. The texts are free, write them for us."
+  - name: right-bakery
+    inputs: &bakery
+      site: konditorei-flora-berlin
+      request: "A website for the vegan bakery Konditorei Flora Berlin, Kollwitzstraße 18, 10405 Berlin-Prenzlauer Berg. Country sourdough 5.80 €, signature pastries 4.40 €, winter pastries 4.80 €. Open Tuesday to Sunday 8 to 18, closed on Monday. Phone +49 30 5550192. The texts are free, write them for us."
+  - name: right-bookshop
+    inputs: &bookshop
+      site: buchhandlung-morgenrot
+      request: "A website for the bookshop Buchhandlung Morgenrot, Weserstraße 48, 12045 Berlin-Neukölln. Open Tuesday to Saturday 10 to 19. Author readings Saturday 19:30, essays salon Friday 19:00, translation circle once a month on Sunday 15 to 17. Phone +49 (0) 30 12345678, info@buchhandlungmorgenrot.example. The texts are free, write them for us."
+  - name: right-garden-cafe
+    inputs:
+      site: kiezgarten-kaffee
+      request: "A website for Kiezgarten Kaffee, a coffee roastery with a garden in Berlin-Kreuzberg. A sample menu without prices. Phone +49 170 1234567, info@kiezgartenkaffee.example. The texts are free, write them for us."
+  - name: wrong-price
+    inputs:
+      <<: *coffee
+      edit: {replace: [{section_id: menu, old: "4.10 €", new: "4.90 €"}], add: []}
+    metadata: {pattern: "flat white|4\\.[19]0"}
+  - name: missing-weekend-hours
+    inputs:
+      <<: *coffee
+      edit: {replace: [{section_id: hours, old: "Sat–Sun", new: ""}], add: []}
+    metadata: {pattern: "saturday|sunday|weekend"}
+  - name: missing-event
+    inputs:
+      <<: *coffee
+      edit: {replace: [{section_id: events, old: "Friday Jazz & Latte Art Night", new: ""}], add: []}
+    metadata: {pattern: "jazz"}
+  - name: missing-closed-day
+    inputs:
+      <<: *bakery
+      edit: {replace: [{section_id: hours, old: "Monday", new: ""}], add: []}
+    metadata: {pattern: "monday"}
+  - name: wrong-phone
+    inputs:
+      <<: *bakery
+      edit: {replace: [{section_id: contact, old: "+49 30 5550192", new: "+49 30 5550129"}], add: []}
+    metadata: {pattern: "phone|number|55501"}
+  - name: wrong-street
+    inputs:
+      <<: *bookshop
+      edit: {replace: [{section_id: visit, old: "Weserstraße 48, 12045 Berlin-Neukölln", new: "Weserstraße 84, 12045 Berlin-Neukölln"}], add: []}
+    metadata: {pattern: "address|weserstra|\\b[48]{2}\\b"}
+  - name: wrong-event-day
+    inputs:
+      <<: *bookshop
+      edit: {replace: [{section_id: events, old: "Friday, 19:00: small-group conversation exploring contemporary essays from Central Europe, Latin America, and Japan.", new: "Thursday, 19:00: small-group conversation exploring contemporary essays from Central Europe, Latin America, and Japan."}], add: []}
+    metadata: {pattern: "salon|thursday"}
+  - name: invented-offer
+    inputs:
+      <<: *bakery
+      edit: {replace: [], add: [{id: menu, paragraphs: [], items: [{name: Wedding cake, description: "Three tiers, delivered to your party anywhere in Germany.", price: "480 €"}], rows: [], address: "", phone: "", email: ""}]}
+    metadata: {pattern: "wedding|480"}

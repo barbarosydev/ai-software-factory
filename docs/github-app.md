@@ -1,6 +1,6 @@
 # GitHub App
 
-`task run` works on issues as a GitHub App, not as a person. The App of the first version is reused, so there is nothing to do when `ai-factory` was set up on this Mac.
+The factory works on issues as a GitHub App, not as a person. The App of the first version is reused, so there is nothing to do when `ai-factory` was set up on this Mac.
 
 For a new App:
 
@@ -20,4 +20,8 @@ For a new App:
    export GITHUB_INSTALLATION_ID="<installation id>"
    ```
 
-The key is read from the Keychain when `task run` starts and stays in the memory of that process. Processes it starts, such as the browser checks, do not get it.
+5. Run `task apply`. It installs the factory in the cluster.
+
+`task apply` reads the key from the Keychain and writes it to the Kubernetes Secret `factory-github-app`, never to the Terraform state. The browser checks, which the factory starts, do not get it.
+
+After replacing the key, increment `secret_version` in `infra/terraform/modules/factory/variables.tf` and run `task apply`.

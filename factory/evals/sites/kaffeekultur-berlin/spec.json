@@ -1,0 +1,113 @@
+{
+  "schema_version": "v1",
+  "site_slug": "kaffeekultur-berlin",
+  "operation": "modify",
+  "category": "Coffee Shop",
+  "language": "en",
+  "business_name": "Kaffeekultur Berlin",
+  "page_title": "Kaffeekultur Berlin — Specialty Coffee in Kreuzberg",
+  "tagline": "Small-batch roasted specialty coffee and artisanal pastries in the heart of Berlin-Kreuzberg.",
+  "theme": {
+    "primary_color": "#2C1A12",
+    "background_color": "#FAF6F0",
+    "accent_color": "#2D6A4F",
+    "heading_font": "serif",
+    "icon": "coffee"
+  },
+  "navigation": [
+    {
+      "label": "About",
+      "href": "#about"
+    },
+    {
+      "label": "Menu",
+      "href": "#menu"
+    },
+    {
+      "label": "Hours",
+      "href": "#hours"
+    },
+    {
+      "label": "Location",
+      "href": "#location"
+    },
+    {
+      "label": "Events",
+      "href": "#events"
+    },
+    {
+      "label": "Contact",
+      "href": "#contact"
+    }
+  ],
+  "sections": [
+    {
+      "id": "hero",
+      "heading": "Kaffeekultur Berlin",
+      "purpose": "Welcome visitors with the roastery tagline and primary call to action.",
+      "required_keywords": [
+        "Kaffeekultur Berlin",
+        "Kreuzberg"
+      ]
+    },
+    {
+      "id": "about",
+      "heading": "Our Roastery",
+      "purpose": "Share the story of our direct-trade beans and small-batch Berlin roasting.",
+      "required_keywords": [
+        "Roastery",
+        "Direct Trade"
+      ]
+    },
+    {
+      "id": "menu",
+      "heading": "Signature Drinks & Pastries",
+      "purpose": "Highlight espresso classics, pour-over filters, and fresh daily pastries.",
+      "required_keywords": [
+        "Espresso",
+        "Flat White",
+        "Cardamom Bun"
+      ]
+    },
+    {
+      "id": "hours",
+      "heading": "Opening Hours",
+      "purpose": "Display the daily operating hours for the shop.",
+      "required_keywords": [
+        "Mon–Fri",
+        "Sat–Sun"
+      ]
+    },
+    {
+      "id": "location",
+      "heading": "Visit Us in Kreuzberg",
+      "purpose": "Provide the physical address and neighborhood context.",
+      "required_keywords": [
+        "Oranienstraße 42",
+        "Berlin"
+      ]
+    },
+    {
+      "id": "events",
+      "heading": "Events & Workshops",
+      "purpose": "Promote the weekly Friday evening jazz and latte art tasting nights, and the Saturday Coffee Cupping Workshop (11:00–12:30, 15 EUR per guest). Reservations can be made at hello@kaffeekultur.example.",
+      "required_keywords": [
+        "Friday",
+        "Jazz",
+        "Latte Art",
+        "Saturday",
+        "Cupping Workshop",
+        "hello@kaffeekultur.example"
+      ]
+    },
+    {
+      "id": "contact",
+      "heading": "Get in Touch",
+      "purpose": "Provide contact details and email for inquiries.",
+      "required_keywords": [
+        "hallo@kaffeekultur-berlin.example"
+      ]
+    }
+  ],
+  "footer_text": "© 2026 Kaffeekultur Berlin · Oranienstraße 42, 10999 Berlin-Kreuzberg"
+}

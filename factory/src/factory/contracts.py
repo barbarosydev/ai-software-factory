@@ -240,6 +240,11 @@ class SiteDraft(BaseModel):
     spec: WebsiteSpecification
     content: SiteContent
 
+    def texts(self) -> list[str]:
+        """Return everything a visitor can read."""
+        headings = [section.heading for section in self.spec.sections]
+        return [*headings, *self.content.texts(), self.spec.footer_text]
+
 
 class CheckReport(BaseModel):
     """The result of the browser checks."""

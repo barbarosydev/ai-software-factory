@@ -55,7 +55,7 @@ tasks:
       - ./scripts/access.sh {{.CLI_ARGS}}
 
   logs:
-    desc: "Inspect or stream logs for a platform component (litellm|temporal|phoenix|postgres|ollama|cnpg), e.g. task logs -- litellm -f"
+    desc: "Inspect or stream logs for a platform component (litellm|temporal|phoenix|factory|postgres|ollama|cnpg), e.g. task logs -- litellm -f"
     cmds:
       - ./scripts/logs.sh {{.CLI_ARGS}}
 
@@ -91,10 +91,10 @@ tasks:
     cmds:
       - ./scripts/factory.sh build {{.CLI_ARGS}}
 
-  run:
-    desc: Work on the issues of ai-factory-websites until stopped with Ctrl+C
+  eval:
+    desc: "Measure the agents with the real models, e.g. task eval -- builds, or task eval -- reviews --route dev-agent"
     cmds:
-      - ./scripts/factory.sh run
+      - ./scripts/factory.sh eval {{.CLI_ARGS}}
 
   test:
     desc: Run the Python application tests (factory/), e.g. task test -- -k sandbox

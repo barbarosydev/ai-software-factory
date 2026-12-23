@@ -74,6 +74,7 @@ async def run_browser_checks(websites_repo: Path, worktree: Path, slug: str) -> 
         "--no-install",
         "playwright",
         "test",
+        f"--output={worktree / 'test-results'}",  # the checkout of the checks may be read-only
         cwd=websites_repo,
         env=env,
         stdout=asyncio.subprocess.PIPE,

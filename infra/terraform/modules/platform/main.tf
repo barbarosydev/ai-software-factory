@@ -88,3 +88,22 @@ module "network_policies" {
     module.observability,
   ]
 }
+
+module "factory" {
+  source = "../factory"
+  count  = var.factory == null ? 0 : 1
+
+  namespace              = kubernetes_namespace_v1.ai_platform.metadata[0].name
+  image                  = var.factory.image
+  github_app_id          = var.factory.github_app_id
+  github_installation_id = var.factory.github_installation_id
+  github_private_key     = var.factory_github_private_key
+  agent_key_secrets      = module.litellm.agent_key_secret_names
+  litellm_url            = "http://litellm:4000/v1"
+  temporal_address       = "${module.temporal.frontend_service_name}:7233"
+  phoenix_url            = "http://${module.observability.service_name}:6006"
+
+  depends_on = [
+    module.network_policies,
+  ]
+}

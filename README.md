@@ -24,14 +24,14 @@ flowchart LR
 
 ## Status
 
-The factory is being rebuilt here as one Python application. The first version, with a Go control plane, is in [`ai-factory`](https://github.com/barbarosydev/ai-factory) and [`ai-factory-infra`](https://github.com/barbarosydev/ai-factory-infra) and keeps working until this one replaces it.
+This repo replaces the first version, which had a Go control plane and is archived in [`ai-factory`](https://github.com/barbarosydev/ai-factory) and [`ai-factory-infra`](https://github.com/barbarosydev/ai-factory-infra).
 
 | Phase | Content | State |
 | --- | --- | --- |
 | 1. Foundation | Kubernetes platform, typed contracts, file jail, site checks, prompts, CI | Built |
 | 2. Local build | Three Pydantic AI agents in one Temporal workflow, from prompt to verified site | Built |
 | 3. GitHub loop | Issues, clarifying questions, changes to a site, pull requests | Built |
-| 4. In the cluster | The worker as a Kubernetes Deployment, evals for every agent | Next |
+| 4. In the cluster | The factory as a Kubernetes Deployment, evals for the agents | Built |
 | 5. AKS | A second Terraform environment, see [docs/aks.md](docs/aks.md) | Planned |
 
 ## What to look at
@@ -39,10 +39,11 @@ The factory is being rebuilt here as one Python application. The first version, 
 | Topic | Where |
 | --- | --- |
 | Terraform | Modules with their own tests, combined by one [platform module](infra/terraform/modules/platform/README.md) that every environment calls, write-only secrets that never reach state, providers locked for three platforms |
-| Kubernetes | Default-deny [network policies](infra/terraform/modules/network-policies/README.md), PostgreSQL run by an operator with one login per service, images pinned by digest |
-| Agents | Three [Pydantic AI agents](factory/src/factory/agents) with typed outputs and output validators that send mistakes back to the model; the reviewer looks at screenshots and writes notes for a person |
+| Kubernetes | Default-deny [network policies](infra/terraform/modules/network-policies/README.md), PostgreSQL run by an operator with one login per service, the [factory](infra/terraform/modules/factory/main.tf) as a pod without root or a writable file system, images pinned by digest |
+| Agents | Four [Pydantic AI agents](factory/src/factory/agents) with typed outputs and output validators that send mistakes back to the model; the reviewer compares the request with the page, fact by fact, for the person who decides |
 | Workflow | One [Temporal workflow](factory/src/factory/workflows/build_site.py) in which every model request survives a crash, [tested](factory/tests/test_build_site.py) on a real server and replayed |
 | GitHub | [Issues](factory/src/factory/activities/issues.py) in, [pull requests](factory/src/factory/activities/pull_request.py) out, with labels as the only state and a GitHub App that can write to one repo ([why](docs/adr/0007-github-loop.md)) |
+| Evals | [Requests with known answers](factory/evals) for whole builds and planted mistakes for the reviewer, run with `task eval` on the real models |
 | Page template | [Jinja2 templates](factory/src/factory/sites/template) for all of the HTML, with colors [corrected](factory/src/factory/sites/color.py) to WCAG contrast; the model writes only plain texts |
 | Python | Pydantic [contracts](factory/src/factory/contracts.py), a [file jail](factory/src/factory/sites/sandbox.py) for the agents, strict mypy |
 | Policy as code | [Conftest rules](infra/policy/README.md) that turn the written rules into checks |
@@ -74,7 +75,7 @@ task build -- "A page for a small bakery in Berlin-Wedding with opening hours an
 
 The command prints where the page is, what the checks and the reviewer said, and a link to follow the workflow. Traces are in Phoenix.
 
-To work on the issues of `ai-factory-websites` instead, set up the [GitHub App](docs/github-app.md) once and run `task run`.
+To work on the issues of `ai-factory-websites` instead, set up the [GitHub App](docs/github-app.md) once and run `task apply`. The factory then runs in the cluster and picks up every issue with the label `factory:ready`.
 
 `task down` stops the platform and keeps the data. `task --list` shows every command.
 

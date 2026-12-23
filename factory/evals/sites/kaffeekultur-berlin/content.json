@@ -1,0 +1,119 @@
+{
+  "sections": [
+    {
+      "id": "hero",
+      "paragraphs": [
+        "Small-batch roasted specialty coffee and artisanal pastries in the heart of Berlin-Kreuzberg.",
+        "Dialed-in espresso, hand-poured single-origin filters, and warm Scandinavian-inspired bakes served daily on Oranienstraße."
+      ],
+      "items": [],
+      "rows": [],
+      "address": "",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "about",
+      "paragraphs": [
+        "Every week our small-batch Roastery in Kreuzberg roasts seasonal micro-lots sourced through transparent Direct Trade partnerships with family farms in Ethiopia, Colombia, and Guatemala.",
+        "We roast light-to-medium to preserve terroir clarity — bright florals for hand-poured filters and balanced caramel sweetness for espresso classics."
+      ],
+      "items": [],
+      "rows": [],
+      "address": "",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "menu",
+      "paragraphs": [
+        "Pulled fresh on our La Marzocco bar alongside slow-fermented Viennoiserie baked each morning."
+      ],
+      "items": [
+        {
+          "name": "Espresso Classics",
+          "description": "Syrupy single-origin Espresso with dark chocolate and toasted hazelnut notes, roasted in-house.",
+          "price": "3.20 €"
+        },
+        {
+          "name": "Flat White",
+          "description": "Double ristretto folded into silky micro-foamed organic milk or barista oat milk.",
+          "price": "4.10 €"
+        },
+        {
+          "name": "Cardamom Bun",
+          "description": "Hand-twisted Swedish Cardamom Bun with freshly ground green cardamom and pearl sugar.",
+          "price": "3.90 €"
+        }
+      ],
+      "rows": [],
+      "address": "",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "hours",
+      "paragraphs": [
+        "Stop by early for your weekday morning espresso or linger over weekend filter brews."
+      ],
+      "items": [],
+      "rows": [
+        {
+          "label": "Mon–Fri",
+          "value": "08:00 – 18:00"
+        },
+        {
+          "label": "Sat–Sun",
+          "value": "10:00 – 17:00"
+        }
+      ],
+      "address": "",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "location",
+      "paragraphs": [
+        "Find our roastery and espresso bar steps from Oranienplatz, with sunny sidewalk benches and bags of freshly roasted whole beans to take home."
+      ],
+      "items": [],
+      "rows": [],
+      "address": "Oranienstraße 42, 10999 Berlin",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "events",
+      "paragraphs": [
+        "Gather with fellow coffee lovers for weekly evening music and hands-on tasting sessions. Reserve your spot by email."
+      ],
+      "items": [
+        {
+          "name": "Friday Jazz & Latte Art Night",
+          "description": "Every Friday from 18:30: unwind with acoustic Jazz sets, espresso tonics, and interactive Latte Art pours.",
+          "price": ""
+        },
+        {
+          "name": "Saturday Coffee Cupping Workshop",
+          "description": "Every Saturday, 11:00–12:30: taste four seasonal single-origin harvests side by side in our guided Cupping Workshop.",
+          "price": "15 EUR per guest"
+        }
+      ],
+      "rows": [],
+      "address": "",
+      "phone": "",
+      "email": "hello@kaffeekultur.example"
+    },
+    {
+      "id": "contact",
+      "paragraphs": [
+        "For wholesale beans, private office coffee tastings, or neighborhood collaborations, write to us directly."
+      ],
+      "items": [],
+      "rows": [],
+      "address": "",
+      "phone": "",
+      "email": "hallo@kaffeekultur-berlin.example"
+    }
+  ]
+}

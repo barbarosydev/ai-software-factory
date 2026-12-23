@@ -13,7 +13,8 @@ from factory.contracts import SectionContent, SectionSpec, SiteContent, WebsiteS
 PLACEHOLDER = re.compile(
     r"(?i:lorem ipsum|dolor sit amet|placeholder)|\b(?:TODO|TBD|FIXME)\b|\[[^\]]+\]"
 )
-PRICE = re.compile(r"(\d+(?:[.,]\d+)?) ?(?:€|EUR\b|Euro\b)", re.I)
+NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+PRICE = re.compile(rf"({NUMBER.pattern}) ?(?:€|EUR\b|Euro\b)", re.I)
 MARKUP = re.compile(r"</?[a-z][^>]*>|\*\*", re.I)
 
 
@@ -41,6 +42,17 @@ def missing_prices(content: SiteContent, request: str) -> list[str]:
         for match in PRICE.finditer(request)
         if not re.search(rf"(?<![\d.,]){re.escape(match.group(1))}(?!\d)", texts)
     ]
+
+
+def unknown_prices(content: SiteContent, known_facts: str) -> list[str]:
+    """Return the prices of the page that nobody gave."""
+    known = {_amount(number) for number in NUMBER.findall(known_facts)}
+    prices = [match for text in content.texts() for match in PRICE.finditer(text)]
+    return [match.group() for match in prices if _amount(match.group(1)) not in known]
+
+
+def _amount(number: str) -> float:
+    return float(number.replace(",", "."))
 
 
 def _check_section(spec: SectionSpec, content: SectionContent) -> Iterator[str]:

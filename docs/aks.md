@@ -13,10 +13,10 @@ The plan is a second environment next to `infra/terraform/environments/local`. B
 | Secrets | Write-only Kubernetes Secrets | Azure Key Vault with workload identity | A new secrets module |
 | Web access | Traefik on loopback, no login | Ingress with TLS and login | Required before anything is public |
 | Temporal gRPC | Loopback port for the Mac | Inside the cluster only | Service type as a module input |
-| Factory worker | A process on the Mac | A Deployment | Container image, from phase 4 |
+| Factory | A Deployment, image imported into k3d | The same Deployment | Image in a registry, pinned by digest; storage class for its volume |
 
 ## Rules that keep the path open
 
 - Environment differences are inputs of the `platform` module. The model host already is one. Ingress class, host names, the Temporal service type and the Traefik selectors in the network policies are still fixed to the local cluster and become inputs in phase 5.
-- The worker reads its addresses from environment variables and keeps no state on disk between activities.
+- The factory reads its addresses from environment variables. Its only state on disk is the volume with the builds.
 - Cloud credentials never enter this repo or a coding assistant's conversation.

@@ -37,6 +37,27 @@ if [[ -z "$state_dir_real" || "$state_dir_real/$(basename "$TF_STATE_FILE")" != 
 fi
 terraform -chdir="$tf_dir" init "${init_args[@]}" >/dev/null
 
+# factory_settings: pass the image and the GitHub App of the factory to Terraform. The private key
+# goes from the Keychain into an ephemeral variable, so it is in the environment of this process
+# only. On a Mac without a GitHub App the platform runs without the factory.
+factory_settings() {
+  local app_env="${GITHUB_APP_ENV:-$HOME/.config/ai-factory/env}" image
+  # shellcheck source=/dev/null
+  [[ -f "$app_env" ]] && source "$app_env"
+  if [[ -z "${GITHUB_APP_ID:-}" || -z "${GITHUB_INSTALLATION_ID:-}" ]]; then
+    warn "no GitHub App in $app_env: the platform runs without the factory (docs/github-app.md)"
+    return
+  fi
+  require_cmd security jq
+  TF_VAR_factory_github_private_key="$(security find-generic-password -s ai-factory-github-app-pem -w | base64 -d)" \
+    || die "cannot read the private key ai-factory-github-app-pem in the Keychain (docs/github-app.md)"
+  image="$("$REPO_ROOT/scripts/factory-image.sh" name)"
+  TF_VAR_factory="$(jq -nc --arg image "$image" --arg app "$GITHUB_APP_ID" --arg installation "$GITHUB_INSTALLATION_ID" \
+    '{image: $image, github_app_id: $app, github_installation_id: $installation}')"
+  export TF_VAR_factory TF_VAR_factory_github_private_key
+}
+factory_settings
+
 # wait_jobs JOB_NAMES: wait up to 300s for each Job (job/<name>) in ai-platform
 # to complete. A Job deleted by its ttlSecondsAfterFinished before or during the
 # wait had already finished and is skipped.
@@ -57,6 +78,7 @@ wait_jobs() {
 if [[ "$action" == "plan" ]]; then
   terraform -chdir="$tf_dir" plan -input=false "$@"
 else
+  [[ -z "${TF_VAR_factory:-}" ]] || "$REPO_ROOT/scripts/factory-image.sh" load
   info "applying Terraform in ${tf_dir#"$REPO_ROOT"/}"
   terraform -chdir="$tf_dir" apply -input=false -auto-approve "$@"
   if kc get deployment/cnpg-cloudnative-pg -n ai-platform >/dev/null 2>&1; then
@@ -86,5 +108,9 @@ else
   if kc get deployment/phoenix -n ai-platform >/dev/null 2>&1; then
     info "waiting for Arize Phoenix deployment"
     kc rollout status deployment/phoenix -n ai-platform --timeout=300s
+  fi
+  if kc get deployment/factory -n ai-platform >/dev/null 2>&1; then
+    info "waiting for the factory"
+    kc rollout status deployment/factory -n ai-platform --timeout=300s
   fi
 fi

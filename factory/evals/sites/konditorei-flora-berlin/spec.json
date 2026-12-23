@@ -1,0 +1,96 @@
+{
+  "schema_version": "v1",
+  "site_slug": "konditorei-flora-berlin",
+  "operation": "modify",
+  "category": "Bakery",
+  "language": "en",
+  "business_name": "Konditorei Flora Berlin",
+  "page_title": "Konditorei Flora Berlin — Vegan Patisserie & Bakery",
+  "tagline": "Artisanal plant-based pastries and sourdough bread in the heart of Prenzlauer Berg.",
+  "theme": {
+    "primary_color": "#8A9A5B",
+    "background_color": "#FAF9F6",
+    "accent_color": "#D4A373",
+    "heading_font": "serif",
+    "icon": "bread"
+  },
+  "navigation": [
+    {
+      "label": "About",
+      "href": "#about"
+    },
+    {
+      "label": "Menu",
+      "href": "#menu"
+    },
+    {
+      "label": "Hours",
+      "href": "#hours"
+    },
+    {
+      "label": "Location",
+      "href": "#location"
+    },
+    {
+      "label": "Contact",
+      "href": "#contact"
+    }
+  ],
+  "sections": [
+    {
+      "id": "hero",
+      "heading": "Konditorei Flora Berlin",
+      "purpose": "Welcome visitors with the bakery's name and a clear statement of its vegan mission.",
+      "required_keywords": [
+        "Konditorei Flora",
+        "Prenzlauer Berg"
+      ]
+    },
+    {
+      "id": "about",
+      "heading": "Our Plant-Based Patisserie",
+      "purpose": "Explain the artisanal approach to plant-based baking and the patisserie's philosophy.",
+      "required_keywords": [
+        "Plant-based",
+        "Patisserie"
+      ]
+    },
+    {
+      "id": "menu",
+      "heading": "Signature Pastries & Sourdough",
+      "purpose": "Showcase the selection of sourdough breads, signature vegan pastries, and seasonal winter treats.",
+      "required_keywords": [
+        "Sourdough",
+        "Pastries",
+        "Winter Pastries"
+      ]
+    },
+    {
+      "id": "hours",
+      "heading": "Opening Hours",
+      "purpose": "Display the weekly opening hours for the bakery.",
+      "required_keywords": [
+        "Tue–Sun",
+        "08:00–18:00"
+      ]
+    },
+    {
+      "id": "location",
+      "heading": "Visit Us",
+      "purpose": "Provide the physical address and neighborhood context.",
+      "required_keywords": [
+        "Kollwitzstraße 18",
+        "Prenzlauer Berg"
+      ]
+    },
+    {
+      "id": "contact",
+      "heading": "Get in Touch",
+      "purpose": "Provide contact information including phone number.",
+      "required_keywords": [
+        "+49 30 5550192"
+      ]
+    }
+  ],
+  "footer_text": "© 2026 Konditorei Flora Berlin · Kollwitzstraße 18, 10405 Berlin-Prenzlauer Berg"
+}

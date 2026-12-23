@@ -1,0 +1,71 @@
+{
+  "schema_version": "v1",
+  "site_slug": "buchhandlung-morgenrot",
+  "operation": "modify",
+  "category": "Local Store",
+  "language": "en",
+  "business_name": "Buchhandlung Morgenrot",
+  "page_title": "Buchhandlung Morgenrot — Literary Fiction & Author Readings in Neukölln",
+  "tagline": "Independent neighborhood bookshop specializing in literary fiction, translated essays, and weekend author readings.",
+  "theme": {
+    "primary_color": "#1F2421",
+    "background_color": "#F8F4EC",
+    "accent_color": "#B85D3B",
+    "heading_font": "serif",
+    "icon": "book"
+  },
+  "navigation": [
+    {
+      "label": "Curated Shelves",
+      "href": "#curated-shelves"
+    },
+    {
+      "label": "Events",
+      "href": "#events"
+    },
+    {
+      "label": "Visit",
+      "href": "#visit"
+    }
+  ],
+  "sections": [
+    {
+      "id": "hero",
+      "heading": "Welcome to Buchhandlung Morgenrot",
+      "purpose": "Welcome visitors to our neighborhood sanctuary for literary fiction and translated essays.",
+      "required_keywords": [
+        "Literary Fiction",
+        "Neukölln"
+      ]
+    },
+    {
+      "id": "curated-shelves",
+      "heading": "Curated Shelves",
+      "purpose": "Showcase our hand-picked selections of literary fiction and translated essays.",
+      "required_keywords": [
+        "Curated Shelves",
+        "Translated Essays"
+      ]
+    },
+    {
+      "id": "events",
+      "heading": "Reading Events",
+      "purpose": "Join us for evening author readings and community gatherings. We also host a monthly Sunday Translation Circle (15:00–17:00) for open discussion of newly translated essays over filter coffee.",
+      "required_keywords": [
+        "Author Readings",
+        "Evening Events",
+        "Translation Circle"
+      ]
+    },
+    {
+      "id": "visit",
+      "heading": "Visit Us",
+      "purpose": "Opening Hours: Tue–Sat 10:00–19:00. Visit us at Weserstraße 48, 12045 Berlin.",
+      "required_keywords": [
+        "Weserstraße 48",
+        "Opening Hours"
+      ]
+    }
+  ],
+  "footer_text": "© 2026 Buchhandlung Morgenrot · Weserstraße 48, 12045 Berlin"
+}

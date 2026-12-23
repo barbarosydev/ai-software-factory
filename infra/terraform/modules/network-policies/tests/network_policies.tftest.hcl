@@ -2,6 +2,7 @@
 # - enforces default-deny-all and DNS egress;
 # - isolates Phoenix from internet/Ollama egress (Postgres :5432 only);
 # - restricts LiteLLM Ollama egress to non-cluster CIDRs on port 11434;
+# - keeps the factory to its services and HTTPS, with no way in;
 # - rejects empty namespace.
 
 mock_provider "kubernetes" {}
@@ -26,6 +27,20 @@ run "policies_enforce_default_deny_and_service_isolation" {
   assert {
     condition     = contains([for e in kubernetes_network_policy_v1.litellm.spec[0].egress : e.ports[0].port], "11434")
     error_message = "LiteLLM must allow egress to host Ollama on port 11434."
+  }
+}
+
+run "the_factory_reaches_its_services_and_github_only" {
+  command = plan
+
+  assert {
+    condition     = toset([for e in kubernetes_network_policy_v1.factory.spec[0].egress : e.ports[0].port]) == toset(["4000", "7233", "6006", "443"])
+    error_message = "The factory may reach LiteLLM, Temporal, Phoenix and HTTPS, nothing else."
+  }
+
+  assert {
+    condition     = length(kubernetes_network_policy_v1.factory.spec[0].ingress) == 0
+    error_message = "Nothing may connect to the factory."
   }
 }
 

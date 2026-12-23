@@ -26,6 +26,10 @@ All credentials in `ai-software-factory` are generated via `ephemeral "random_pa
    - `kubernetes_secret_v1.master_key` and `kubernetes_secret_v1.agent_key[*]` update `data_wo_revision`.
    - `helm_release.litellm` updates the bootstrap Job name (`litellm-bootstrap-keys-v<N>-<bootstrap_hash>`) so Kubernetes runs a fresh Job that rotates each agent's virtual key via `/key/update` (or `/key/generate`).
 3. Ask before running `task apply`.
-4. After `task apply`, restart `deployment/litellm` (`task kube -- rollout restart deployment/litellm -n ai-platform`) if the master key changed, then verify with `task doctor -- --only litellm`. If a key was compromised, also revoke the old key hash via LiteLLM's `/key/delete` endpoint.
+4. After `task apply`, restart `deployment/litellm` (`task kube -- rollout restart deployment/litellm -n ai-platform`) if the master key changed, and `deployment/factory` so that it reads its new keys, then verify with `task doctor -- --only litellm`. If a key was compromised, also revoke the old key hash via LiteLLM's `/key/delete` endpoint.
+
+## 3. Replace the private key of the GitHub App
+
+Put the new key into the Keychain ([docs/github-app.md](../../../docs/github-app.md)), increment `variable "secret_version"` in `infra/terraform/modules/factory/variables.tf` and ask before running `task apply`. The pod restarts with the new key; verify with `task doctor -- --only factory`.
 
 Never print or inspect the old or new secret values. Use `task access -- --copy <target>` when you need a rotated key in the macOS clipboard.

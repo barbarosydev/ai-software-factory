@@ -10,10 +10,11 @@ with workflow.unsafe.imports_passed_through():
     from pydantic_ai.durable_exec.temporal import PydanticAIWorkflow
     from pydantic_ai.exceptions import UnexpectedModelBehavior
 
-    from factory.activities.site import check_site, review_site
+    from factory.activities.site import check_site
     from factory.agents.developer.agent import developer_agent, developer_task
     from factory.agents.editor.agent import editor_agent, editor_task
     from factory.agents.pm.agent import pm_agent, pm_task
+    from factory.agents.reviewer.agent import review, reviewer_agent
     from factory.contracts import (
         BuildResult,
         CustomerRequest,
@@ -34,7 +35,7 @@ RETRY = RetryPolicy(maximum_attempts=3)
 class BuildSite(PydanticAIWorkflow):
     """PM, up to three rounds of writing and browser checks, then the reviewer's notes."""
 
-    __pydantic_ai_agents__ = (pm_agent, developer_agent, editor_agent)
+    __pydantic_ai_agents__ = (pm_agent, developer_agent, editor_agent, reviewer_agent)
 
     @workflow.run
     async def run(self, request: CustomerRequest) -> BuildResult:
@@ -88,12 +89,7 @@ class BuildSite(PydanticAIWorkflow):
     async def review(self, task: ReviewTask) -> Review | None:
         """Ask for notes on a page that passed. Without them it is still a good page."""
         try:
-            return await workflow.execute_activity(
-                review_site,
-                task,
-                start_to_close_timeout=timedelta(minutes=10),
-                retry_policy=RETRY,
-            )
-        except ActivityError as error:
-            workflow.logger.warning("No review: %s", error.cause)
+            return await review(task)
+        except (ActivityError, UnexpectedModelBehavior) as error:
+            workflow.logger.warning("No review: %s", error)
             return None

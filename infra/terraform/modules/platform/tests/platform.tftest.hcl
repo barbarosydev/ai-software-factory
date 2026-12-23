@@ -68,3 +68,35 @@ run "temporal_admin_tools_that_differ_from_the_server_are_rejected" {
 
   expect_failures = [var.temporal_admin_tools_image_tag]
 }
+
+run "the_factory_is_optional" {
+  command = plan
+
+  assert {
+    condition     = length(module.factory) == 0
+    error_message = "The platform must work without the factory."
+  }
+}
+
+run "the_factory_is_wired_to_the_services" {
+  command = plan
+
+  variables {
+    model_routes = {
+      "pm-agent"     = "gemma4:12b"
+      "dev-agent"    = "gemma4:e4b"
+      "review-agent" = "gemma4:e4b"
+    }
+    factory = {
+      image                  = "ai-software-factory:0123456789ab"
+      github_app_id          = "1"
+      github_installation_id = "2"
+    }
+    factory_github_private_key = "-----BEGIN TEST"
+  }
+
+  assert {
+    condition     = module.factory[0].deployment_name == "factory"
+    error_message = "The factory must be installed when its settings are given."
+  }
+}

@@ -28,7 +28,7 @@ variable "model_routes" {
   default = {
     "pm-agent"     = "gemma4:12b"
     "dev-agent"    = "gemma4:e4b"
-    "review-agent" = "gemma4:e4b"
+    "review-agent" = "gemma4:12b"
   }
   nullable = false
 
@@ -42,5 +42,24 @@ variable "litellm_store_prompts" {
   description = "Whether LiteLLM stores request/response prompt payloads in spend logs for the Admin UI (false = metadata-only by default)."
   type        = bool
   default     = false
+  nullable    = false
+}
+
+variable "factory" {
+  description = "Image of the factory and the ids of its GitHub App. Set by scripts/terraform.sh. Null installs the platform without the factory."
+  type = object({
+    image                  = string
+    github_app_id          = string
+    github_installation_id = string
+  })
+  default = null
+}
+
+variable "factory_github_private_key" {
+  description = "Private key of the GitHub App in PEM format, needed with factory. Write-only: it never reaches the Terraform state."
+  type        = string
+  default     = ""
+  ephemeral   = true
+  sensitive   = true
   nullable    = false
 }

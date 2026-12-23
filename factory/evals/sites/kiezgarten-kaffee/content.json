@@ -1,0 +1,78 @@
+{
+  "sections": [
+    {
+      "id": "hero",
+      "paragraphs": [
+        "A peaceful urban garden oasis for specialty coffee and community in Berlin-Kreuzberg.",
+        "Welcome to Kiezgarten Kaffee, where the aroma of freshly roasted single-origin beans meets the quiet greenery of a leafy courtyard garden."
+      ],
+      "items": [],
+      "rows": [],
+      "address": "",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "about",
+      "paragraphs": [
+        "Kiezgarten Kaffee was born from a passion for sustainable living and exceptional taste. More than just a neighborhood cafe, we combine thoughtful specialty coffee roasting with an inviting urban garden courtyard that slows down the pace of the city.",
+        "Every cup reflects direct partnerships with small-lot farmers, seasonal baking from local artisans, and a welcoming green sanctuary shared by neighbors all year round."
+      ],
+      "items": [],
+      "rows": [],
+      "address": "",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "menu",
+      "paragraphs": [
+        "From meticulously brewed single-origin beans to warm morning bakes, our counter rotates with the seasons."
+      ],
+      "items": [
+        {
+          "name": "Espresso & Classics",
+          "description": "Dialed-in single-origin Espresso shots, velvety flat whites, and smooth oat cortados pulled to order.",
+          "price": ""
+        },
+        {
+          "name": "Hand-Brewed Pour-over",
+          "description": "Washed Ethiopian and natural Colombian Pour-over filter brews highlighting floral and stone-fruit notes.",
+          "price": ""
+        },
+        {
+          "name": "Morning Pastries",
+          "description": "Flaky cardamom knots, seasonal fruit galettes, and warm sourdough Pastries delivered fresh each morning.",
+          "price": ""
+        }
+      ],
+      "rows": [],
+      "address": "",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "location",
+      "paragraphs": [
+        "Tucked behind a quiet leafy courtyard in the vibrant heart of Berlin-Kreuzberg, Kiezgarten Kaffee is a favorite neighborhood meeting place. Follow the scent of freshly ground espresso off the main avenue and settle beneath the chestnut trees.",
+        "Walk-ins welcome daily — plenty of shaded garden seating and quiet indoor tables."
+      ],
+      "items": [],
+      "rows": [],
+      "address": "",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "contact",
+      "paragraphs": [
+        "Whether you are a local neighbor, a traveling coffee enthusiast, or planning a small garden gathering, we invite you to get in touch and be part of our Community."
+      ],
+      "items": [],
+      "rows": [],
+      "address": "",
+      "phone": "+49 170 1234567",
+      "email": "info@kiezgartenkaffee.example"
+    }
+  ]
+}
