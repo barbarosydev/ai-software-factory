@@ -16,6 +16,7 @@ from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Replayer
 
 from factory.agents import gateway
+from factory.agents.editor.agent import EditorAnswer
 from factory.agents.reviewer.agent import Comparison, FactCheck
 from factory.contracts import (
     BuildResult,
@@ -218,7 +219,10 @@ def test_only_words_that_somebody_wrote_are_required(
         asked.sections[0].required_keywords += ["StraÎe 5", "Straße 5"]
         script = Script(
             checks=[PASSED],
-            pm_agent=[PMDecisionOutput(status="ready", spec=asked), *edits],
+            pm_agent=[
+                PMDecisionOutput(status="ready", spec=asked),
+                *(EditorAnswer(wishes=["a change"], edit=edit) for edit in edits),
+            ],
             dev_agent=[written],
             review_agent=[Comparison(facts=[], summary="A calm page")],
         )
@@ -246,7 +250,10 @@ def test_change_edits_the_texts_of_the_site(
         checks=[PASSED],
         pm_agent=[
             PMDecisionOutput(status="ready", spec=renamed),
-            *(ContentEdit(replace=[change], add=[]) for change in (unknown, longer)),
+            *(
+                EditorAnswer(wishes=["longer hours"], edit=ContentEdit(replace=[change], add=[]))
+                for change in (unknown, longer)
+            ),
         ],
         review_agent=[Comparison(facts=[], summary="A calm page")],
     )

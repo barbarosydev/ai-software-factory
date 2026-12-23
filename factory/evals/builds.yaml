@@ -46,6 +46,19 @@ cases:
       replaces:
         - Hand-Brewed Pour-over
         - Washed Ethiopian and natural Colombian Pour-over filter brews highlighting floral and stone-fruit notes.
+  - name: change-price-workshop-holidays  # issue 44: the workshop stayed on the page
+    inputs:
+      site: kaffeekultur-berlin
+      request: "The flat white costs 4.40 € now. We don't offer the cupping workshop any more, please remove it. On 24 and 25 December we are closed."
+    metadata:
+      shows: ["4\\.40", "24", "25", "jazz", "10:00 – 17:00"]
+      hides: ["4\\.10", "cupping"]
+      replaces:
+        - 4.10 €
+        - Gather with fellow coffee lovers for weekly evening music and hands-on tasting sessions. Reserve your spot by email.
+        - Saturday Coffee Cupping Workshop
+        - "Every Saturday, 11:00–12:30: taste four seasonal single-origin harvests side by side in our guided Cupping Workshop."
+        - 15 EUR per guest
   - name: new-barber
     inputs:
       request: "A barber shop in Leipzig, Karl-Liebknecht-Straße 10, open Tuesday to Saturday 9 to 18, haircut 28 €, beard trim 15 €"

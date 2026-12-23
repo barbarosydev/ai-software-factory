@@ -83,8 +83,8 @@ class BuildSite(PydanticAIWorkflow):
         """Write a new page, or change the texts of one that is online."""
         if not task.request.current_site:
             return (await developer_agent.run(developer_task(task), deps=task)).output
-        edit = (await editor_agent.run(editor_task(task), deps=task)).output
-        return apply_edit(task.content, edit, task.spec)
+        answer = (await editor_agent.run(editor_task(task), deps=task)).output
+        return apply_edit(task.content, answer.edit, task.spec)
 
     async def review(self, task: ReviewTask) -> Review | None:
         """Ask for notes on a page that passed. Without them it is still a good page."""
