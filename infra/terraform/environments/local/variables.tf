@@ -28,7 +28,7 @@ variable "model_routes" {
   default = {
     "pm-agent"     = "gemma4:12b"
     "dev-agent"    = "gemma4:e4b"
-    "review-agent" = "gemma4:e4b"
+    "review-agent" = "gemma4:12b"
   }
   nullable = false
 

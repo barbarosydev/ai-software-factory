@@ -114,7 +114,7 @@ cat <<'EOF'
   task access -- --copy master       # Admin UI password / master key
   task access -- --copy pm-agent     # pm-agent virtual key (gemma4:12b)
   task access -- --copy dev-agent    # dev-agent virtual key (gemma4:e4b)
-  task access -- --copy review-agent # review-agent virtual key (gemma4:e4b)
+  task access -- --copy review-agent # review-agent virtual key (gemma4:12b)
 
 == Call LiteLLM API from your Mac
   task access -- --copy pm-agent
