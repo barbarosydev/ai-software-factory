@@ -4,7 +4,7 @@ An AI software factory: Pydantic AI agents turn GitHub issues into verified stat
 
 ## Architecture
 
-- `factory/` is the only application. It is Python: Pydantic AI for the agents, Temporal for the workflow. See the README for what is built so far.
+- `factory/` is the only application. It is Python: Pydantic AI for the agents, Temporal for the workflow.
 - `HandleIssue` turns one GitHub issue into a pull request, a question or a rejection. It runs `BuildSite`: PM agent, then up to three rounds of developer agent (editor agent for a change) and browser checks, then notes from the reviewer agent for the person who decides. Browser checks run as plain code, from `ai-factory-websites`: a checkout on the Mac, a pinned commit in the image.
 - The k3d cluster `ai-software-factory` runs in Docker Desktop (`infra/k3d/config.yaml`). Terraform (`infra/terraform/environments/local`, which calls `infra/terraform/modules/platform`) installs PostgreSQL, LiteLLM, Temporal, Arize Phoenix and the factory itself in namespace `ai-platform`. `task apply` builds the image of the factory (`factory/Dockerfile`).
 - Ollama runs natively on the Mac for the GPU. LiteLLM reaches it only through the `ollama` Service. Routes: pm-agent (PM and editor) on gemma4:12b, dev-agent on gemma4:e4b, review-agent on gemma4:12b.
@@ -36,7 +36,7 @@ Use `task` for everything. Logic lives in `scripts/`, never in the Taskfile.
 
 ## Hard rules
 
-1. Every cluster command uses the project kubeconfig `.kube/config`. The global kubeconfig holds real AKS contexts: never use it, never switch contexts. Use `task kube -- ...`.
+1. Every cluster command uses the project kubeconfig `.kube/config`. The global kubeconfig holds other clusters: never use it, never switch contexts. Use `task kube -- ...`.
 2. All cluster changes go through Terraform. No `kubectl apply`, `kubectl edit` or `helm install` by hand.
 3. Agents never get a shell or a file tool. They return content, the page template turns it into files, and `SiteSandbox` writes them inside one site folder.
 4. Never read or print Terraform state, tfvars, `.env`, the kubeconfig or Kubernetes Secret values. Refer to secrets by name.

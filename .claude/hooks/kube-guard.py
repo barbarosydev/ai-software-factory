@@ -189,7 +189,7 @@ def check_segment(words) -> None:
         kubeconfig = flag_value(args, "--kubeconfig") or env.get("KUBECONFIG")
         if not kubeconfig or resolve(kubeconfig) not in allowed_kubeconfigs():
             block(
-                f"{tool} must use this repo's .kube/config, never your global kubeconfig with its AKS contexts. "
+                f"{tool} must use this repo's .kube/config, never your global kubeconfig with its other clusters. "
                 "Use `task kube -- <args>`, or pass --kubeconfig .kube/config."
             )
         context = flag_value(args, "--context", "--kube-context")

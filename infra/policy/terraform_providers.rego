@@ -6,7 +6,7 @@
 #
 # Both providers must set `config_path` and `config_context`. Without them
 # the providers fall back to ~/.kube/config and its current context, which
-# holds real AKS clusters. In the Helm provider 3.x, `kubernetes = { ... }`
+# holds other clusters. In the Helm provider 3.x, `kubernetes = { ... }`
 # is an attribute (an object); the old 2.x block syntax arrives as a list,
 # and both shapes are read here.
 package terraform.providers

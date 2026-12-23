@@ -7,7 +7,7 @@
 #     server's `kubeAPI.hostIP` is 127.0.0.1, so nothing listens on the LAN;
 #   - `options.kubeconfig.updateDefaultKubeconfig` and `switchCurrentContext`
 #     are explicitly false. k3d defaults both to true, which would write to
-#     ~/.kube/config (real AKS contexts) and switch its current context.
+#     ~/.kube/config (other clusters) and switch its current context.
 package k3d
 
 loopback := "127.0.0.1"

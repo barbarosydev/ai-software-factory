@@ -1,99 +1,102 @@
 # ai-software-factory
 
-An AI software factory that turns a GitHub issue into a tested website. Pydantic AI agents plan, build and review the site, Temporal keeps the work durable, and everything runs on Kubernetes, installed with Terraform. It uses local models only.
+Open a GitHub issue that asks for a website, and get back a pull request with the finished page, checked in a real browser. Four [Pydantic AI](https://ai.pydantic.dev) agents do the work on local models. [Temporal](https://temporal.io) runs and records each step, and everything runs on Kubernetes on one Mac, installed with Terraform. There is no cloud account and no model API key.
+
+The websites, and the issues they came from, are public in [`ai-factory-websites`](https://github.com/barbarosydev/ai-factory-websites). They are test requests for fictional businesses.
+
+## One request, start to finish
+
+[Issue 42](https://github.com/barbarosydev/ai-factory-websites/issues/42) said only "I need a nice website for my business." The factory asked for the name, the sections and the business details. After the reply it took under 40 seconds to open [this pull request](https://github.com/barbarosydev/ai-factory-websites/pull/51):
+
+![The page the factory built for the dog groomer Polly's Paws](docs/images/pollys-paws.png)
+
+The build itself took 22 seconds. The developer agent has two bars in Temporal because its first answer contained an email address the customer never gave. The output validator caught it and sent it back to the model:
+
+![Temporal timeline of the build: PM agent, developer agent twice, browser checks, reviewer agent, 22 seconds in total](docs/images/temporal-build.png)
+
+## How it works
 
 ```mermaid
 flowchart LR
-  issue["Issue in<br/>ai-factory-websites"] --> wf
-  subgraph repo["This repo"]
-    subgraph app["factory/ (Python)"]
-      wf["Temporal workflow"] --> pm["PM agent"] --> dev["Developer agent, or editor agent for a change"] --> checks["Browser checks"] --> rev["Reviewer agent (notes)"]
-      checks -- "fix, up to 3 attempts" --> dev
-    end
-    subgraph k8s["Kubernetes (infra/)"]
-      temporal["Temporal"]
-      litellm["LiteLLM"]
-      phoenix["Arize Phoenix"]
-      pg[("PostgreSQL")]
-    end
-  end
-  wf -.-> temporal
-  pm & dev & rev -.-> litellm --> ollama["Ollama on the Mac"]
-  rev --> pr["Pull request in<br/>ai-factory-websites"]
+  issue["GitHub issue"] --> pm["PM agent"]
+  pm -- "unclear" --> question["Question on the issue"]
+  pm -- "out of scope" --> rejected["Issue closed with the reason"]
+  pm --> dev["Developer agent (new site)<br/>or editor agent (change)"]
+  dev --> checks["Browser checks"]
+  checks -- "findings, up to 3 attempts" --> dev
+  checks --> rev["Reviewer agent"]
+  rev --> pr["Pull request with<br/>screenshots and notes"]
+  pr -- "a person approves" --> merge["Factory merges"]
 ```
 
-## Status
+Small local models make mistakes, so most of the design is about what they are not allowed to decide:
 
-This repo replaces the first version, which had a Go control plane and is archived in [`ai-factory`](https://github.com/barbarosydev/ai-factory) and [`ai-factory-infra`](https://github.com/barbarosydev/ai-factory-infra).
+- **The model writes text, never HTML.** Agents fill typed Pydantic fields, and Jinja2 templates turn them into the page. When the model wrote HTML itself, builds kept failing on menus, contrast and phone width.
+- **A change is a list of edits.** The editor agent names the texts to replace and code applies them, so a text it does not mention cannot change.
+- **Browser checks are the gate, the reviewer is not.** As a gate, the reviewer agent approved pages with errors and rejected correct ones. It now lists each fact of the request next to what the page says, and code turns the differences into notes for the person who approves.
+- **Every model request is its own Temporal activity.** Temporal records each finished request, so when the factory restarts, an issue build should not have to repeat them.
+- **A person approves every page.** The factory merges only the exact version that was approved, once the checks are green.
 
-| Phase | Content | State |
-| --- | --- | --- |
-| 1. Foundation | Kubernetes platform, typed contracts, file jail, site checks, prompts, CI | Built |
-| 2. Local build | Three Pydantic AI agents in one Temporal workflow, from prompt to verified site | Built |
-| 3. GitHub loop | Issues, clarifying questions, changes to a site, pull requests | Built |
-| 4. In the cluster | The factory as a Kubernetes Deployment, evals for the agents | Built |
-| 5. AKS | A second Terraform environment, see [docs/aks.md](docs/aks.md) | Planned |
+The [decision records](docs/adr/README.md) have the measurements behind these choices, including what did not work.
 
-## What to look at
+## Results
 
-| Topic | Where |
+`task eval -- builds` and `task eval -- reviews` run the agents on requests with known answers, with the real models. Results from 23 December 2026:
+
+| Eval | Result |
 | --- | --- |
-| Terraform | Modules with their own tests, combined by one [platform module](infra/terraform/modules/platform/README.md) that every environment calls, write-only secrets that never reach state, providers locked for three platforms |
-| Kubernetes | Default-deny [network policies](infra/terraform/modules/network-policies/README.md), PostgreSQL run by an operator with one login per service, the [factory](infra/terraform/modules/factory/main.tf) as a pod without root or a writable file system, images pinned by digest |
-| Agents | Four [Pydantic AI agents](factory/src/factory/agents) with typed outputs and output validators that send mistakes back to the model; the reviewer compares the request with the page, fact by fact, for the person who decides |
-| Workflow | One [Temporal workflow](factory/src/factory/workflows/build_site.py) in which every model request survives a crash, [tested](factory/tests/test_build_site.py) on a real server and replayed |
-| GitHub | [Issues](factory/src/factory/activities/issues.py) in, [pull requests](factory/src/factory/activities/pull_request.py) out, with labels as the only state and a GitHub App that can write to one repo ([why](docs/adr/0007-github-loop.md)) |
-| Evals | [Requests with known answers](factory/evals) for whole builds and planted mistakes for the reviewer, run with `task eval` on the real models |
-| Page template | [Jinja2 templates](factory/src/factory/sites/template) for all of the HTML, with colors [corrected](factory/src/factory/sites/color.py) to WCAG contrast; the model writes only plain texts |
-| Python | Pydantic [contracts](factory/src/factory/contracts.py), a [file jail](factory/src/factory/sites/sandbox.py) for the agents, strict mypy |
-| Policy as code | [Conftest rules](infra/policy/README.md) that turn the written rules into checks |
-| Operations | `task doctor` checks the whole stack end to end; [runbook](docs/runbook.md) |
+| [Whole builds](factory/evals/builds.yaml), 25 runs | 24 correct. One page left out the word "concert" |
+| [Reviews](factory/evals/reviews.yaml), 14 pages, three runs each | 42 of 42 correct. Nine of the pages have a planted mistake, five are fine |
 
-## Getting started
+The limits: single-page sites in one language, one layout, no photos. A model can still invent a detail, so the reviewer notes list prices the customer did not give, and a person has to read the page.
 
-Set up the Mac once ([docs/prerequisites.md](docs/prerequisites.md)):
+## The platform
+
+| Part | What to look at |
+| --- | --- |
+| Agents | [Four agents](factory/src/factory/agents), each a folder with its code and prompt, with `gemma4:12b` and `gemma4:e4b` on Ollama |
+| Workflows | [`BuildSite`](factory/src/factory/workflows/build_site.py) and [`HandleIssue`](factory/src/factory/workflows/handle_issue.py), tested ([1](factory/tests/test_build_site.py), [2](factory/tests/test_handle_issue.py)) on a local Temporal server with scripted model answers |
+| Model gateway | [LiteLLM](infra/terraform/modules/litellm/README.md) with one key per route, so the developer agent's key does not work on the PM agent's route |
+| Terraform | [One module per service](infra/terraform/modules/platform/README.md), each with tests. Secrets are write-only and never reach the state |
+| Network | [Default-deny policies](infra/terraform/modules/network-policies/README.md). Nothing can connect to the factory pod |
+| Tracing | OpenTelemetry traces of every agent run in Arize Phoenix |
+| Policy as code | [Seven Conftest rules](infra/policy/README.md), such as images pinned by digest and read-only CI tokens |
+| GitHub access | A [GitHub App](docs/github-app.md) that can write to the websites repo and nothing else |
+
+[docs/architecture.md](docs/architecture.md) lists ports, versions and measured memory use.
+
+## Run it
+
+You need a Mac with Apple Silicon, Docker Desktop and Ollama. It was built on 36 GB of memory: the platform takes about 3 GB, the factory pod comes on top, and each model 9 to 10 GB while loaded. [docs/prerequisites.md](docs/prerequisites.md) has the setup. Before `task up`, pull both models and prepare the browser checks, steps 5 and 6 there.
 
 ```bash
 brew bundle --no-upgrade
 mise install
-pre-commit install
+eval "$(mise activate zsh)"   # puts task on your PATH
 task doctor:prereqs
-```
-
-Then start the platform:
-
-```bash
 task up
-task access -- --open all
 ```
 
-Then build a website. The browser checks come from `ai-factory-websites`, cloned next to this repo and [prepared once](docs/prerequisites.md#6-browser-checks):
+Build a page from a prompt:
 
 ```bash
 task build -- "A page for a small bakery in Berlin-Wedding with opening hours and a menu"
 ```
 
-The command prints where the page is, what the checks and the reviewer said, and a link to follow the workflow. Traces are in Phoenix.
+To let the factory work on issues, set up the [GitHub App](docs/github-app.md) and run `task apply`. It then picks up every issue with the label `factory:ready`.
 
-To work on the issues of `ai-factory-websites` instead, set up the [GitHub App](docs/github-app.md) once and run `task apply`. The factory then runs in the cluster and picks up every issue with the label `factory:ready`. Approve the pull request it opens, and it merges the site once the checks are green.
-
-`task down` stops the platform and keeps the data. `task --list` shows every command.
-
-This cluster uses the same ports as the one from `ai-factory-infra`, so run only one at a time: `task down` in one repo before `task up` in the other. Their data is separate.
+`task doctor` checks the whole stack, `task down` stops it and keeps the data, and `task --list` shows the rest. The [runbook](docs/runbook.md) covers operations and troubleshooting.
 
 ## Layout
 
 | Path | What it holds |
 | --- | --- |
-| `factory/` | The Python application. `src/factory/agents/` has one folder per agent, with its prompt; `src/factory/sites/` has the file jail and the site checks |
-| `infra/terraform/` | `modules/` with one module per service and `platform` that combines them; `environments/` with one folder per environment |
-| `infra/k3d/`, `infra/policy/`, `infra/smoke/` | The local cluster, the Conftest rules, and the checks against the live stack |
-| `scripts/`, [Taskfile.yml](Taskfile.yml) | One script per task, with their tests |
-| `docs/` | [Architecture](docs/architecture.md), [runbook](docs/runbook.md), [secrets](docs/secrets.md), [decisions](docs/adr/README.md) |
-| `.claude/`, [AGENTS.md](AGENTS.md) | Rules, hooks and review roles for coding agents |
+| `factory/` | The Python application, its tests and its evals |
+| `infra/` | Terraform modules, the k3d cluster, Conftest policies and smoke tests |
+| `scripts/`, [Taskfile.yml](Taskfile.yml) | One script per `task` command |
+| `docs/` | [Architecture](docs/architecture.md), [decisions](docs/adr/README.md), [runbook](docs/runbook.md), [secrets](docs/secrets.md) |
+| `.claude/`, [AGENTS.md](AGENTS.md) | Rules and guard hooks for coding agents that work on this repo |
 
-The reasons are in [ADR 0005](docs/adr/0005-repo-structure.md).
+`task ci` runs the linters, type checks, Terraform module tests, policies, unit tests and a secret scan. pre-commit and GitHub Actions run the same script.
 
-## Checks
-
-`task ci` runs every linter, type check, Terraform module test, policy, unit test and a secret scan. pre-commit and GitHub Actions run the same script.
+[MIT](LICENSE)
