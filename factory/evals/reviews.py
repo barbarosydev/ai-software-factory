@@ -22,6 +22,14 @@ class ReviewCase(BaseModel, extra="forbid"):
         default=ContentEdit(replace=[], add=[]),
         description="Plants a mistake, or makes the change that was asked for",
     )
+    is_change: bool = Field(default=False, description="The request changes the site as it is")
+
+    def customer_request(self) -> CustomerRequest:
+        return CustomerRequest(
+            title="Change the website" if self.is_change else "New website",
+            body=self.request,
+            current_site=load_site(self.site) if self.is_change else None,
+        )
 
 
 class Mistake(BaseModel, extra="forbid"):
@@ -57,8 +65,7 @@ def review_task(route: str) -> Callable[[ReviewCase], Awaitable[Review]]:
             spec=site.spec,
             content=apply_edit(site.content, case.edit, site.spec),
         )
-        request = CustomerRequest(title="New website", body=case.request)
         with reviewer_agent.override(model=route):
-            return await review(ReviewTask(request=request, draft=draft))
+            return await review(ReviewTask(request=case.customer_request(), draft=draft))
 
     return compare

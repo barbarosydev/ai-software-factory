@@ -19,6 +19,7 @@ cases:
   - name: right-removal
     inputs: &removal
       site: kaffeekultur-berlin
+      is_change: true
       request: "The flat white costs 4.40 € now. We don't offer the cupping workshop any more, please remove it."
       edit: {replace: [{section_id: menu, old: "4.10 €", new: "4.40 €"}, {section_id: events, old: "Saturday Coffee Cupping Workshop", new: ""}], add: []}
   - name: missed-removal
