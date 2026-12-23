@@ -1,4 +1,4 @@
-Review this website. This is what the customer asked for:
+Compare this website with the request. This is what the customer asked for:
 
 {{ request.text | untrusted("customer_request") }}
 
@@ -9,5 +9,3 @@ These are the texts of the page, section by section:
 {% endfor %}
 
 The footer says: {{ draft.spec.footer_text | untrusted("footer") }}
-
-The first image shows the page on a desktop screen (1280 pixels wide), the second on a phone (375 pixels wide).

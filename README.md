@@ -40,7 +40,7 @@ This repo replaces the first version, which had a Go control plane and is archiv
 | --- | --- |
 | Terraform | Modules with their own tests, combined by one [platform module](infra/terraform/modules/platform/README.md) that every environment calls, write-only secrets that never reach state, providers locked for three platforms |
 | Kubernetes | Default-deny [network policies](infra/terraform/modules/network-policies/README.md), PostgreSQL run by an operator with one login per service, images pinned by digest |
-| Agents | Three [Pydantic AI agents](factory/src/factory/agents) with typed outputs and output validators that send mistakes back to the model; the reviewer looks at screenshots and writes notes for a person |
+| Agents | Four [Pydantic AI agents](factory/src/factory/agents) with typed outputs and output validators that send mistakes back to the model; the reviewer compares the request with the page, fact by fact, for the person who decides |
 | Workflow | One [Temporal workflow](factory/src/factory/workflows/build_site.py) in which every model request survives a crash, [tested](factory/tests/test_build_site.py) on a real server and replayed |
 | GitHub | [Issues](factory/src/factory/activities/issues.py) in, [pull requests](factory/src/factory/activities/pull_request.py) out, with labels as the only state and a GitHub App that can write to one repo ([why](docs/adr/0007-github-loop.md)) |
 | Evals | [Requests with known answers](factory/evals) for whole builds and planted mistakes for the reviewer, run with `task eval` on the real models |

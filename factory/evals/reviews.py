@@ -4,15 +4,13 @@ import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
-from uuid import uuid4
 
 from pydantic import BaseModel, Field
 from pydantic_evals import Dataset
 from pydantic_evals.evaluators import EvaluationReason, Evaluator, EvaluatorContext
 
 from evals.sites import load_site
-from factory.activities.site import check_site, review_site
-from factory.agents.reviewer.agent import reviewer_agent
+from factory.agents.reviewer.agent import review, reviewer_agent
 from factory.contracts import ContentEdit, CustomerRequest, Review, ReviewTask, SiteDraft
 from factory.sites.edit import apply_edit
 
@@ -51,16 +49,15 @@ def load_reviews() -> Dataset[ReviewCase, Review, Mistake]:
 
 
 def review_task(route: str) -> Callable[[ReviewCase], Awaitable[Review]]:
-    async def review(case: ReviewCase) -> Review:
+    async def compare(case: ReviewCase) -> Review:
         site = load_site(case.site)
         draft = SiteDraft(
-            build_id=f"eval-{uuid4().hex[:8]}",
+            build_id="eval",
             spec=site.spec,
             content=apply_edit(site.content, case.edit, site.spec),
         )
-        await check_site(draft)  # takes the screenshots
         request = CustomerRequest(title="New website", body=case.request)
         with reviewer_agent.override(model=route):
-            return await review_site(ReviewTask(request=request, draft=draft))
+            return await review(ReviewTask(request=request, draft=draft))
 
-    return review
+    return compare

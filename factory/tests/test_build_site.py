@@ -16,6 +16,7 @@ from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Replayer
 
 from factory.agents import gateway
+from factory.agents.reviewer.agent import Comparison, FactCheck
 from factory.contracts import (
     BuildResult,
     CheckReport,
@@ -24,7 +25,6 @@ from factory.contracts import (
     CustomerRequest,
     PMDecisionOutput,
     Replacement,
-    Review,
     SiteContent,
     WebsiteSpecification,
 )
@@ -34,6 +34,15 @@ from factory.workflows.build_site import BuildSite
 
 REQUEST = CustomerRequest(title="Café in Neukölln", body="Call +49 (0)30 1234")
 PASSED = CheckReport(passed=["gate-01"])
+COMPARISON = Comparison(
+    facts=[
+        FactCheck(fact="Call +49 (0)30 1234", on_page="+49 (0)30 1243", same=False),
+        FactCheck(fact="Closed on Monday", on_page="", same=False),
+        FactCheck(fact="Neukölln", on_page="In Berlin", same=False),  # it is on the page
+        FactCheck(fact="8 to 18", on_page="8:00 to 18:00", same=True),
+    ],
+    summary="A calm page",
+)
 CUT_OFF = None  # in place of an answer: the model stops in the middle of it
 
 
@@ -107,13 +116,17 @@ def test_every_kind_of_problem_reaches_the_developer(
         checks=[CheckReport(findings=["gate-07: too wide"]), PASSED],
         pm_agent=[PMDecisionOutput(status="ready", spec=spec)],
         dev_agent=[unsound, content, improved],
-        review_agent=[Review(summary="A calm page", findings=["No prices"])],
+        review_agent=[COMPARISON],
     )
     result, history = run(script)
 
     # The reviewer advises: its findings are in the result, but do not fail the build.
     assert (result.status, result.attempts) == ("verified", 2)
-    assert result.review and result.review.findings == ["No prices"]
+    assert result.review and result.review.findings == [
+        "The customer wrote 'Call +49 (0)30 1234'. The page says '+49 (0)30 1243'",
+        "The customer wrote 'Closed on Monday'. The page does not say it",
+        "The customer did not give the price 4.50 €",
+    ]
     page = settings.builds_dir / result.site_dir / "index.html"
     assert "Closed on holidays" in page.read_text(encoding="utf-8")
 
@@ -121,13 +134,9 @@ def test_every_kind_of_problem_reaches_the_developer(
     assert "must contain exactly these words: 'Neukölln'" in texts
     assert "gate-07: too wide" in browser
 
-    # The reviewer saw the texts and both screenshots. No screenshot or key is in the history.
     (review,) = script.prompts("review-agent")
     assert "Closed on holidays" in review
-    assert review.count("media_type='image/png'") == 2
-    stored = history.to_json()
-    assert "c2NyZWVuc2hvdA" not in stored
-    assert settings.dev_agent_key.get_secret_value() not in stored
+    assert settings.dev_agent_key.get_secret_value() not in history.to_json()
 
     asyncio.run(
         Replayer(workflows=[BuildSite], plugins=[PydanticAIPlugin()]).replay_workflow(history)
@@ -169,7 +178,7 @@ def test_answer_that_is_cut_off_costs_one_round(
         checks=[PASSED],
         pm_agent=[PMDecisionOutput(status="ready", spec=spec)],
         dev_agent=[CUT_OFF, content],
-        review_agent=[Review(summary="A calm page", findings=[])],
+        review_agent=[Comparison(facts=[], summary="A calm page")],
     )
     result, _ = run(script)
     assert (result.status, result.attempts) == ("verified", 2)
@@ -193,7 +202,7 @@ def test_new_site_never_takes_the_folder_of_another(
         checks=[PASSED],
         pm_agent=[PMDecisionOutput(status="ready", spec=s) for s in (spec, other)],
         dev_agent=[content],
-        review_agent=[Review(summary="A calm page", findings=[])],
+        review_agent=[Comparison(facts=[], summary="A calm page")],
     )
     request = REQUEST.model_copy(update={"existing_sites": ["cafe-luna"]})
     result, _ = run(script, request)
@@ -211,7 +220,7 @@ def test_only_words_that_somebody_wrote_are_required(
             checks=[PASSED],
             pm_agent=[PMDecisionOutput(status="ready", spec=asked), *edits],
             dev_agent=[written],
-            review_agent=[Review(summary="A calm page", findings=[])],
+            review_agent=[Comparison(facts=[], summary="A calm page")],
         )
         result, _ = run(script, request)
         assert result.decision.spec
@@ -239,7 +248,7 @@ def test_change_edits_the_texts_of_the_site(
             PMDecisionOutput(status="ready", spec=renamed),
             *(ContentEdit(replace=[change], add=[]) for change in (unknown, longer)),
         ],
-        review_agent=[Review(summary="A calm page", findings=[])],
+        review_agent=[Comparison(facts=[], summary="A calm page")],
     )
     current = CurrentSite(spec=spec, content=content)
     request = REQUEST.model_copy(update={"target_slug": "cafe-luna", "current_site": current})

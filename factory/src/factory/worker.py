@@ -7,7 +7,7 @@ from temporalio.worker import Worker
 
 from factory.activities.issues import read_request, update_issue
 from factory.activities.pull_request import open_pull_request
-from factory.activities.site import check_site, review_site
+from factory.activities.site import check_site
 from factory.settings import Settings
 from factory.workflows.build_site import BuildSite
 from factory.workflows.handle_issue import HandleIssue
@@ -29,6 +29,6 @@ def create_worker(client: Client) -> Worker:
         client,
         task_queue=TASK_QUEUE,
         workflows=[BuildSite, HandleIssue],
-        activities=[check_site, review_site, read_request, update_issue, open_pull_request],
+        activities=[check_site, read_request, update_issue, open_pull_request],
         max_concurrent_activities=1,
     )

@@ -10,7 +10,7 @@ The first version had a Go control plane and a Python agent worker. The types th
 
 - Python only: Pydantic AI for the agents, the Temporal Python SDK for the workflow.
 - One workflow for local builds and GitHub issues.
-- Three agents: PM, developer and reviewer. Code runs the browser checks. The reviewer comments on the screenshots and the match to the request.
+- Three agents: PM, developer and reviewer. Code runs the browser checks. The reviewer comments on the match to the request.
 - Prompts ship inside the package. A missing prompt is an error.
 - Agents read whole files. A file above the read limit is refused, never cut.
 

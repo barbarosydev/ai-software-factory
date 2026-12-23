@@ -5,7 +5,8 @@ from pydantic_evals.evaluators import EvaluationReason, Evaluator, EvaluatorCont
 from evals.builds import BuildCase, Expected, NothingElseChanged, Outcome, RightFacts, load_builds
 from evals.reviews import load_reviews
 from evals.sites import load_site
-from factory.sites.content import check_content
+from factory.contracts import CustomerRequest
+from factory.sites.content import check_content, unknown_prices
 from factory.sites.edit import apply_edit
 
 
@@ -47,3 +48,7 @@ def test_every_planted_mistake_fits_its_site() -> None:
         content = apply_edit(site.content, case.inputs.edit, site.spec)
         assert (content != site.content) == (case.metadata is not None)
         assert not check_content(site.content, site.spec, "\n".join(site.content.texts()))
+        request = CustomerRequest(title="", body=case.inputs.request)
+        planted = ["4.90 €"] if case.name == "wrong-price" else []
+        planted += ["480 €"] if case.name == "invented-offer" else []
+        assert unknown_prices(content, request.known_facts) == planted
