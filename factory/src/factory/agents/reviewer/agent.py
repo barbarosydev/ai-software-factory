@@ -24,6 +24,9 @@ class FactCheck(BaseModel):
 
 
 class Comparison(BaseModel):
+    removals: list[str] = Field(
+        max_length=20, description="Name of each thing the customer wants to be gone"
+    )
     facts: list[FactCheck] = Field(max_length=40)
     summary: str
 
@@ -47,10 +50,31 @@ async def review(task: ReviewTask) -> Review:
     return Review(
         summary=comparison.summary,
         findings=[
-            *_differences(comparison.facts, task.draft.texts()),
+            *_left_behind(comparison.removals, task.draft.texts()),
+            *_differences(_without(comparison.removals, comparison.facts), task.draft.texts()),
             *(f"The customer did not give the price {price}" for price in prices),
         ],
     )
+
+
+def _left_behind(removals: list[str], page: list[str]) -> list[str]:
+    """Name what should be gone, with the first text that still has all of its words."""
+
+    def has(text: str, name: str) -> bool:
+        return all(_plain(word) in _plain(text) for word in name.split())
+
+    found = {name: next((text for text in page if has(text, name)), "") for name in removals}
+    return [
+        f"The customer wants {name!r} removed. The page still says {text!r}"
+        for name, text in found.items()
+        if name and text
+    ]
+
+
+def _without(removals: list[str], facts: list[FactCheck]) -> list[FactCheck]:
+    """Leave out the wishes to remove something: nothing on the page can match them."""
+    names = [_plain(name) for name in removals if name]
+    return [check for check in facts if not any(name in _plain(check.fact) for name in names)]
 
 
 def _differences(facts: list[FactCheck], page: list[str]) -> list[str]:
