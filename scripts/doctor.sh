@@ -26,7 +26,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --only)
-      [[ $# -ge 2 ]] || die "usage: task doctor -- --only <prereqs|cluster|postgres|litellm|temporal|observability|state>"
+      [[ $# -ge 2 ]] || die "usage: task doctor -- --only <prereqs|cluster|postgres|litellm|temporal|observability|factory|state>"
       only_filter="$2"
       shift 2
       ;;
@@ -51,7 +51,7 @@ if [[ -n "$only_filter" ]]; then
   IFS=',' read -ra tokens <<<"$only_filter"
   for token in "${tokens[@]}"; do
     case "$token" in
-      prereqs | cluster | postgres | litellm | temporal | observability | state) ;;
+      prereqs | cluster | postgres | litellm | temporal | observability | factory | state) ;;
       *) die "unknown suite '$token' in --only (choose from: prereqs,cluster,postgres,litellm,temporal,observability,factory,state)" ;;
     esac
   done

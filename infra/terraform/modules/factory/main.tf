@@ -75,6 +75,13 @@ resource "kubernetes_deployment_v1" "factory" {
     labels    = local.common_labels
   }
 
+  lifecycle {
+    ignore_changes = [
+      # Set by `kubectl rollout restart`, after the LiteLLM keys were rotated.
+      spec[0].template[0].metadata[0].annotations["kubectl.kubernetes.io/restartedAt"],
+    ]
+  }
+
   wait_for_rollout = false # the pod restarts until Temporal answers; scripts/terraform.sh waits for it
 
   spec {
@@ -92,7 +99,7 @@ resource "kubernetes_deployment_v1" "factory" {
       metadata {
         labels = local.common_labels
         annotations = {
-          "ai-software-factory/secret-version" = tostring(var.secret_version) # a new key restarts the pod
+          "ai-software-factory/secret_version" = tostring(var.secret_version) # a new key restarts the pod
         }
       }
 
