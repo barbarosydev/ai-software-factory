@@ -15,6 +15,7 @@ from temporalio.exceptions import WorkflowAlreadyStartedError
 from temporalio.service import RPCError
 
 from factory.activities.issues import due_issues
+from factory.activities.merge import merge_approved
 from factory.contracts import BuildResult, CustomerRequest
 from factory.errors import root_cause
 from factory.settings import Settings, get_settings
@@ -74,15 +75,17 @@ async def build(request: CustomerRequest, settings: Settings) -> BuildResult:
 
 
 async def work_on_issues(settings: Settings) -> None:
-    """Start a workflow for every issue that is due, until the process is stopped."""
+    """Start a workflow for every issue that is due and merge what was approved, until stopped."""
     print("Waiting for issues with the label factory:ready.", flush=True)
     async with running_worker(settings, ISSUES_QUEUE) as client:
         while True:
             try:
                 for number in await due_issues():
                     await start_issue(client, settings, number)
+                for number in await merge_approved():
+                    print(f"Merged pull request #{number}", flush=True)
             except (GitHubException, RPCError) as error:  # offline: the next round may work
-                print(f"Could not look for issues: {error!r}", file=sys.stderr, flush=True)
+                print(f"Could not work with GitHub: {error!r}", file=sys.stderr, flush=True)
             await asyncio.sleep(POLL_SECONDS)
 
 

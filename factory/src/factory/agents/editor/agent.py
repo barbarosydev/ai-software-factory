@@ -9,7 +9,7 @@ from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
 from factory.agents import load_prompt, load_task
 from factory.agents.gateway import direct_answer, durable_route
 from factory.contracts import ContentEdit, DeveloperTask
-from factory.sites.content import check_content, missing_prices
+from factory.sites.content import check_content, missing_prices, outdated_prices
 from factory.sites.edit import apply_edit
 
 TASK = load_task("editor")
@@ -46,6 +46,7 @@ def require_fitting_edit(ctx: RunContext[DeveloperTask], answer: EditorAnswer) -
         raise ModelRetry(f"Fix these problems and send all changes again:\n{error}") from error
     errors = check_content(content, task.spec, task.request.known_facts)
     errors += missing_prices(content, task.request.text)
+    errors += outdated_prices(task.content, content)
     if errors and not ctx.last_attempt:
         raise ModelRetry("Fix these problems and send all changes again:\n- " + "\n- ".join(errors))
     return answer

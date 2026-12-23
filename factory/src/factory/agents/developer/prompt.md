@@ -20,7 +20,7 @@ Send one entry in `sections` for each section of the specification, with the sam
 | Field | Use |
 | --- | --- |
 | `paragraphs` | One to three short paragraphs. The first section has only one or two sentences here and no other field |
-| `items` | Cards for products, services or people, with a description of one sentence |
+| `items` | Cards for products, services or people, with a description of one sentence. A price goes only into `price`, not into the description as well |
 | `rows` | A table: one row for each day with its opening hours, for each service with its price, or for each point of a program with its time |
 | `address`, `phone`, `email` | Only what the customer gave, in the section where visitors look for it, and not in `paragraphs` as well |
 

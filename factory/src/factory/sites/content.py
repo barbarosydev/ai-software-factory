@@ -14,7 +14,7 @@ PLACEHOLDER = re.compile(
     r"(?i:lorem ipsum|dolor sit amet|placeholder)|\b(?:TODO|TBD|FIXME)\b|\[[^\]]+\]"
 )
 NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
-PRICE = re.compile(rf"({NUMBER.pattern}) ?(?:€|EUR\b|Euro\b)", re.I)
+PRICE = re.compile(rf"[€£$] ?{NUMBER.pattern}|{NUMBER.pattern} ?(?:€|£|\$|EUR\b|Euro\b)", re.I)
 MARKUP = re.compile(r"</?[a-z][^>]*>|\*\*", re.I)
 
 
@@ -40,19 +40,53 @@ def missing_prices(content: SiteContent, request: str) -> list[str]:
     return [
         f"the customer wrote {match.group()!r}, and it is not on the page"
         for match in PRICE.finditer(request)
-        if not re.search(rf"(?<![\d.,]){re.escape(match.group(1))}(?!\d)", texts)
+        if not re.search(rf"(?<![\d.,]){re.escape(_number(match.group()))}(?!\d)", texts)
     ]
 
 
 def unknown_prices(content: SiteContent, known_facts: str) -> list[str]:
     """Return the prices of the page that nobody gave."""
     known = {_amount(number) for number in NUMBER.findall(known_facts)}
-    prices = [match for text in content.texts() for match in PRICE.finditer(text)]
-    return [match.group() for match in prices if _amount(match.group(1)) not in known]
+    prices = [price for text in content.texts() for price in PRICE.findall(text)]
+    return [price for price in prices if _amount(price) not in known]
 
 
-def _amount(number: str) -> float:
-    return float(number.replace(",", "."))
+def repeated_prices(content: SiteContent) -> list[str]:
+    """Name the cards that say their price twice. A later change would miss one of the two."""
+    return [
+        f"the description of {item.name!r} repeats its price; keep it only in `price`"
+        for section in content.sections
+        for item in section.items
+        if _has_price(item.description, item.price)
+    ]
+
+
+def outdated_prices(before: SiteContent, after: SiteContent) -> list[str]:
+    """Name the descriptions that still have the old price of a card whose price changed."""
+    old = {item.name: item.price for section in before.sections for item in section.items}
+    return [
+        f"{item.description!r} still has the old price {old[item.name]!r}; replace it as well"
+        for section in after.sections
+        for item in section.items
+        if old.get(item.name, item.price) != item.price
+        and _has_price(item.description, old[item.name])
+    ]
+
+
+def _has_price(text: str, price: str) -> bool:
+    amounts = {_amount(match) for match in PRICE.findall(price)}
+    return any(_amount(match) in amounts for match in PRICE.findall(text))
+
+
+def _number(price: str) -> str:
+    """Return the number of a price without its currency."""
+    match = NUMBER.search(price)
+    assert match, "a price always has a number"
+    return match.group()
+
+
+def _amount(price: str) -> float:
+    return float(_number(price).replace(",", "."))
 
 
 def _check_section(spec: SectionSpec, content: SectionContent) -> Iterator[str]:
