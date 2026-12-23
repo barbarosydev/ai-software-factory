@@ -3,7 +3,14 @@
 import pytest
 
 from factory.contracts import Item, Row, SiteContent, WebsiteSpecification
-from factory.sites.content import check_content, missing_prices, missing_sections
+from factory.sites.content import (
+    check_content,
+    missing_prices,
+    missing_sections,
+    outdated_prices,
+    repeated_prices,
+    unknown_prices,
+)
 from factory.sites.page import render_site
 
 REQUEST = "A page for my café. Call +49 (0)30 1234."
@@ -63,6 +70,25 @@ def test_price_of_the_customer_must_be_on_the_page(content: SiteContent) -> None
     assert missing_prices(content, "Cake for 50 €, tea 5 EUR") == [
         "the customer wrote '50 €', and it is not on the page",
         "the customer wrote '5 EUR', and it is not on the page",
+    ]
+
+
+@pytest.mark.parametrize("price", ["4.50 €", "£4.50", "4,50 Euro"])
+def test_price_is_said_once_so_that_a_change_reaches_it(content: SiteContent, price: str) -> None:
+    cake = content.sections[1].items[0]
+    cake.price = price
+    assert repeated_prices(content) == []
+    assert unknown_prices(content, "Cake 5") == [price]
+    cake.description = "Lemon cake for 4.50 €, in 4 sizes"
+    assert repeated_prices(content) == [
+        "the description of 'Cake' repeats its price; keep it only in `price`"
+    ]
+
+    dearer = content.model_copy(deep=True)
+    assert outdated_prices(content, dearer) == []
+    dearer.sections[1].items[0].price = "5 €"
+    assert outdated_prices(content, dearer) == [
+        f"'Lemon cake for 4.50 €, in 4 sizes' still has the old price {price!r}; replace it as well"
     ]
 
 

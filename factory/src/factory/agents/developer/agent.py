@@ -5,7 +5,7 @@ from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
 from factory.agents import load_prompt, load_task
 from factory.agents.gateway import direct_answer, durable_route
 from factory.contracts import DeveloperTask, SiteContent
-from factory.sites.content import check_content, missing_prices, missing_sections
+from factory.sites.content import check_content, missing_prices, missing_sections, repeated_prices
 
 TASK = load_task("developer")
 
@@ -32,7 +32,7 @@ def require_sound_content(ctx: RunContext[DeveloperTask], content: SiteContent) 
     if missing := missing_sections(content, ctx.deps.spec):
         raise ModelRetry(f"Answer again with all sections. Missing: {', '.join(missing)}")
     errors = check_content(content, ctx.deps.spec, ctx.deps.request.known_facts)
-    errors += missing_prices(content, ctx.deps.request.text)
+    errors += missing_prices(content, ctx.deps.request.text) + repeated_prices(content)
     if errors and not ctx.last_attempt:
         raise ModelRetry(
             "Fix these problems and answer again with all sections:\n- " + "\n- ".join(errors)
