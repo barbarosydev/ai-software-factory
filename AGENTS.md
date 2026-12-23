@@ -27,6 +27,7 @@ Use `task` for everything. Logic lives in `scripts/`, never in the Taskfile.
 | `task kube -- <kubectl args>` | kubectl against the project cluster only |
 | `task build -- "<prompt>"` | Build one website with the local models, into `builds/` (`--slug <name>`) |
 | `task run` | Work on the issues of `ai-factory-websites` until stopped |
+| `task eval -- <builds\|reviews>` | Measure the agents on requests with known answers, with the real models (`--repeat <n>`, `--route <route>`) |
 | `task test` | Tests of the Python application |
 | `task lint` | All linters, type checks, Terraform module tests and policies |
 | `task ci` | Lint, every test and gitleaks; must pass before every commit |

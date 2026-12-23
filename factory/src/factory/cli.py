@@ -52,18 +52,22 @@ def workflow_url(settings: Settings, workflow_id: str) -> str:
     return f"http://temporal.localhost:8080/namespaces/{namespace}/workflows/{workflow_id}"
 
 
+async def run_build(client: Client, request: CustomerRequest, build_id: str) -> BuildResult:
+    with one_trace("build site", build_id):
+        return await client.execute_workflow(
+            BuildSite.run,
+            request,
+            id=build_id,
+            task_queue=TASK_QUEUE,
+            execution_timeout=timedelta(hours=1),
+        )
+
+
 async def build(request: CustomerRequest, settings: Settings) -> BuildResult:
     build_id = f"build-{datetime.now():%Y%m%d-%H%M%S}"
     print(f"Building. Follow it at {workflow_url(settings, build_id)}", flush=True)
     async with running_worker(settings) as client:
-        with one_trace("build site", build_id):
-            return await client.execute_workflow(
-                BuildSite.run,
-                request,
-                id=build_id,
-                task_queue=TASK_QUEUE,
-                execution_timeout=timedelta(hours=1),
-            )
+        return await run_build(client, request, build_id)
 
 
 async def work_on_issues(settings: Settings) -> None:

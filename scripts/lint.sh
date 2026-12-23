@@ -118,7 +118,7 @@ if [[ -n "$py_files" ]]; then
 fi
 
 require_cmd uv
-run "mypy (factory)" uv run --quiet --directory "$REPO_ROOT/factory" --locked mypy --no-error-summary src tests
+run "mypy (factory)" uv run --quiet --directory "$REPO_ROOT/factory" --locked mypy --no-error-summary src tests evals
 
 # --- JSON and YAML syntax --------------------------------------------------
 

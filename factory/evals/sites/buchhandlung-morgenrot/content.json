@@ -1,0 +1,86 @@
+{
+  "sections": [
+    {
+      "id": "hero",
+      "paragraphs": [
+        "Your neighborhood sanctuary for Literary Fiction and translated essays in Neukölln.",
+        "Discover thoughtful independent editions, international voices in translation, and unhurried literary evenings in the heart of Berlin."
+      ],
+      "items": [],
+      "rows": [],
+      "address": "",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "curated-shelves",
+      "paragraphs": [
+        "Our Curated Shelves gather enduring Literary Fiction and sharp Translated Essays selected by our booksellers and neighborhood readers."
+      ],
+      "items": [
+        {
+          "name": "Modern Classics",
+          "description": "Timeless European and world novels that reward slow reading and lively table conversation.",
+          "price": ""
+        },
+        {
+          "name": "Translated Essays",
+          "description": "Sharp cultural criticism, notebooks, and Translated Essays newly rendered into English and German.",
+          "price": ""
+        },
+        {
+          "name": "Independent Presses",
+          "description": "Limited-run chapbooks, debut novels, and debut translations from fearless independent publishers.",
+          "price": ""
+        }
+      ],
+      "rows": [],
+      "address": "",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "events",
+      "paragraphs": [
+        "We open the reading room after hours for intimate Author Readings, Evening Events, and our monthly Sunday Translation Circle over filter coffee."
+      ],
+      "items": [
+        {
+          "name": "Debut Fiction Author Readings",
+          "description": "Saturday, 19:30: Evening Events featuring Berlin-based novelists reading from newly published paperbacks followed by Q&A.",
+          "price": ""
+        },
+        {
+          "name": "Translated Essays Salon",
+          "description": "Friday, 19:00: small-group conversation exploring contemporary essays from Central Europe, Latin America, and Japan.",
+          "price": ""
+        },
+        {
+          "name": "Monthly Translation Circle",
+          "description": "Sunday, 15:00–17:00: an open afternoon reading circle discussing newly translated essays together over freshly brewed filter coffee.",
+          "price": ""
+        }
+      ],
+      "rows": [],
+      "address": "",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "visit",
+      "paragraphs": [
+        "Drop in to browse the tables, place a next-day book order, or reserve a seat for an evening reading."
+      ],
+      "items": [],
+      "rows": [
+        {
+          "label": "Opening Hours",
+          "value": "Tuesday – Saturday, 10:00 – 19:00"
+        }
+      ],
+      "address": "Weserstraße 48, 12045 Berlin-Neukölln",
+      "phone": "+49 (0) 30 12345678",
+      "email": "info@buchhandlungmorgenrot.example"
+    }
+  ]
+}

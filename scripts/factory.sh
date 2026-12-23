@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Start the application: build one website from a prompt, or work on GitHub issues.
+# Start the application: build one website from a prompt, work on GitHub issues, or measure the agents.
 # Usage: scripts/factory.sh build "<prompt>" [--slug <folder-name>]      (task build -- "<prompt>")
 #        scripts/factory.sh run                                          (task run)
+#        scripts/factory.sh eval builds|reviews [--only <name>]          (task eval -- builds)
 # WEBSITES_REPO  checkout of ai-factory-websites with the browser checks (default: next to this repo)
 # BUILDS_DIR     where the sites are written (default: builds/ in this checkout)
 # GITHUB_APP_ENV file with the ids of the GitHub App, for run (default: ~/.config/ai-factory/env)
@@ -39,6 +40,7 @@ FACTORY_WEBSITES_REPO="$(cd "$websites_repo" && pwd)"
 FACTORY_BUILDS_DIR="${BUILDS_DIR:-$REPO_ROOT/builds}"
 export FACTORY_PM_AGENT_KEY FACTORY_DEV_AGENT_KEY FACTORY_REVIEW_AGENT_KEY
 export FACTORY_WEBSITES_REPO FACTORY_BUILDS_DIR
+export PYDANTIC_AI_NO_BANNER=1 PYDANTIC_AI_NO_VERSION_CHECK=1
 
 if [[ "${1:-}" == "run" ]]; then
   require_cmd security
@@ -53,4 +55,7 @@ if [[ "${1:-}" == "run" ]]; then
   export FACTORY_GITHUB_APP_ID FACTORY_GITHUB_INSTALLATION_ID FACTORY_GITHUB_PRIVATE_KEY
 fi
 
+if [[ "${1:-}" == "eval" ]]; then
+  exec uv run --directory "$REPO_ROOT/factory" --locked python -m evals "${@:2}"
+fi
 exec uv run --project "$REPO_ROOT/factory" --locked python -m factory.cli "$@"

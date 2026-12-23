@@ -4,6 +4,7 @@
 | --- | --- |
 | Check the Mac | `task doctor:prereqs` |
 | Build one website | `task build -- "<prompt>"` (`--slug <name>` names its folder) |
+| Measure the agents | `task eval -- builds` or `task eval -- reviews`, before and after a change to a prompt or a model. `--only <name>` picks cases, `--repeat <n>` runs each one more often, `--route pm-agent` tries another model for the reviews |
 | Work on GitHub issues | `task run`, until Ctrl+C. The label of an issue shows its state ([ADR 0007](adr/0007-github-loop.md)); add `factory:ready` to try again |
 | Test the Python application | `task test` (`-- -k <name>` runs a subset) |
 | Lint and secret scan | `task ci` (`task lint` for linters, policies and module tests only) |

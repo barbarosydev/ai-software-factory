@@ -24,7 +24,7 @@ flowchart LR
 
 ## Status
 
-The factory is being rebuilt here as one Python application. The first version, with a Go control plane, is in [`ai-factory`](https://github.com/barbarosydev/ai-factory) and [`ai-factory-infra`](https://github.com/barbarosydev/ai-factory-infra) and keeps working until this one replaces it.
+This repo replaces the first version, which had a Go control plane and is archived in [`ai-factory`](https://github.com/barbarosydev/ai-factory) and [`ai-factory-infra`](https://github.com/barbarosydev/ai-factory-infra).
 
 | Phase | Content | State |
 | --- | --- | --- |
@@ -43,6 +43,7 @@ The factory is being rebuilt here as one Python application. The first version, 
 | Agents | Three [Pydantic AI agents](factory/src/factory/agents) with typed outputs and output validators that send mistakes back to the model; the reviewer looks at screenshots and writes notes for a person |
 | Workflow | One [Temporal workflow](factory/src/factory/workflows/build_site.py) in which every model request survives a crash, [tested](factory/tests/test_build_site.py) on a real server and replayed |
 | GitHub | [Issues](factory/src/factory/activities/issues.py) in, [pull requests](factory/src/factory/activities/pull_request.py) out, with labels as the only state and a GitHub App that can write to one repo ([why](docs/adr/0007-github-loop.md)) |
+| Evals | [Requests with known answers](factory/evals) for whole builds and planted mistakes for the reviewer, run with `task eval` on the real models |
 | Page template | [Jinja2 templates](factory/src/factory/sites/template) for all of the HTML, with colors [corrected](factory/src/factory/sites/color.py) to WCAG contrast; the model writes only plain texts |
 | Python | Pydantic [contracts](factory/src/factory/contracts.py), a [file jail](factory/src/factory/sites/sandbox.py) for the agents, strict mypy |
 | Policy as code | [Conftest rules](infra/policy/README.md) that turn the written rules into checks |

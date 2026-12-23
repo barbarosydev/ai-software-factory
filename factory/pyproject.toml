@@ -16,7 +16,12 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["hatchling>=1.33.0", "mypy>=2.4.1", "pytest>=9.2.0"]
+dev = [
+    "hatchling>=1.33.0",
+    "mypy>=2.4.1",
+    "pydantic-evals>=2.83.0",
+    "pytest>=9.2.0",
+]
 
 [build-system]
 requires = ["hatchling>=1.33.0"]
@@ -27,6 +32,7 @@ packages = ["src/factory"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100

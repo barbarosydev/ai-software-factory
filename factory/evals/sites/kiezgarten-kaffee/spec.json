@@ -1,0 +1,84 @@
+{
+  "schema_version": "v1",
+  "site_slug": "kiezgarten-kaffee",
+  "operation": "create",
+  "category": "Coffee Shop",
+  "language": "en",
+  "business_name": "Kiezgarten Kaffee",
+  "page_title": "Kiezgarten Kaffee — Specialty Coffee & Urban Garden Vibes",
+  "tagline": "A peaceful urban garden oasis for specialty coffee and community in Berlin-Kreuzberg.",
+  "theme": {
+    "primary_color": "#3E4C3B",
+    "background_color": "#F9F7F2",
+    "accent_color": "#D4A373",
+    "heading_font": "serif",
+    "icon": "nature"
+  },
+  "navigation": [
+    {
+      "label": "About",
+      "href": "#about"
+    },
+    {
+      "label": "Menu",
+      "href": "#menu"
+    },
+    {
+      "label": "Location",
+      "href": "#location"
+    },
+    {
+      "label": "Contact",
+      "href": "#contact"
+    }
+  ],
+  "sections": [
+    {
+      "id": "hero",
+      "heading": "Kiezgarten Kaffee",
+      "purpose": "Welcome visitors to the urban garden oasis with a clear call to action.",
+      "required_keywords": [
+        "Kiezgarten Kaffee",
+        "Berlin-Kreuzberg"
+      ]
+    },
+    {
+      "id": "about",
+      "heading": "Our Story: Roots and Roasts",
+      "purpose": "Share the narrative of the independent specialty coffee shop and its garden roots.",
+      "required_keywords": [
+        "Urban Garden",
+        "Specialty Coffee"
+      ]
+    },
+    {
+      "id": "menu",
+      "heading": "Sample Menu Selections",
+      "purpose": "Display a curated selection of coffee and pastries without specific pricing.",
+      "required_keywords": [
+        "Espresso",
+        "Pour-over",
+        "Pastries"
+      ]
+    },
+    {
+      "id": "location",
+      "heading": "Find Us in Berlin-Kreuzberg",
+      "purpose": "Describe the neighborhood location without providing a specific street address.",
+      "required_keywords": [
+        "Berlin-Kreuzberg",
+        "Neighborhood"
+      ]
+    },
+    {
+      "id": "contact",
+      "heading": "Join the Community",
+      "purpose": "A call to action for visitors to reach out or visit the shop.",
+      "required_keywords": [
+        "Get in touch",
+        "Community"
+      ]
+    }
+  ],
+  "footer_text": "© 2026 Kiezgarten Kaffee · Berlin-Kreuzberg"
+}

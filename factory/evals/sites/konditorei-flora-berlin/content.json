@@ -1,0 +1,97 @@
+{
+  "sections": [
+    {
+      "id": "hero",
+      "paragraphs": [
+        "Artisanal plant-based pastries and slow-fermented sourdough bread in the heart of Prenzlauer Berg.",
+        "Every morning Konditorei Flora fills Kollwitzstraße with laminated vegan viennoiserie, stone-milled country loaves, and botanical seasonal tarts."
+      ],
+      "items": [],
+      "rows": [],
+      "address": "",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "about",
+      "paragraphs": [
+        "Our Patisserie reimagines classic European baking through a 100% Plant-based lens — using cultured oat butter, organic Brandenburg grains, and seasonal orchard fruit instead of animal dairy or eggs.",
+        "Everything on our counter is mixed, shaped, laminated, and baked by hand in small batches right here on Kollwitzstraße."
+      ],
+      "items": [],
+      "rows": [],
+      "address": "",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "menu",
+      "paragraphs": [
+        "Baked fresh from 08:00 Tuesday through Sunday — featuring daily country loaves, flaky tarts, and festive Winter Pastries during the cold season."
+      ],
+      "items": [
+        {
+          "name": "Country Sourdough",
+          "description": "36-hour naturally leavened Sourdough loaf with blistered mahogany crust and open, aromatic crumb.",
+          "price": "5.80 €"
+        },
+        {
+          "name": "Signature Pastries",
+          "description": "Hand-laminated croissants, pistachio raspberry danishes, and fruit Pastries glazed to order.",
+          "price": "4.40 €"
+        },
+        {
+          "name": "Seasonal Winter Pastries",
+          "description": "Spiced quince galettes, roasted hazelnut brioche, and marzipan-orange Winter Pastries baked during winter months.",
+          "price": "4.80 €"
+        }
+      ],
+      "rows": [],
+      "address": "",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "hours",
+      "paragraphs": [
+        "Fresh sourdough comes out of the deck oven at 08:00 and a second pastry bake lands at midday."
+      ],
+      "items": [],
+      "rows": [
+        {
+          "label": "Tue–Sun",
+          "value": "08:00–18:00"
+        },
+        {
+          "label": "Monday",
+          "value": "Closed (starter refresh & prep)"
+        }
+      ],
+      "address": "",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "location",
+      "paragraphs": [
+        "Find Konditorei Flora two blocks from Kollwitzplatz, with window counter seating and takeaway boxes."
+      ],
+      "items": [],
+      "rows": [],
+      "address": "Kollwitzstraße 18, 10405 Berlin-Prenzlauer Berg",
+      "phone": "",
+      "email": ""
+    },
+    {
+      "id": "contact",
+      "paragraphs": [
+        "Planning a birthday cake, seasonal pastry box, or allergen inquiry? Call our bakery counter during opening hours."
+      ],
+      "items": [],
+      "rows": [],
+      "address": "",
+      "phone": "+49 30 5550192",
+      "email": ""
+    }
+  ]
+}

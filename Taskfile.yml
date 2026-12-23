@@ -96,6 +96,11 @@ tasks:
     cmds:
       - ./scripts/factory.sh run
 
+  eval:
+    desc: "Measure the agents with the real models, e.g. task eval -- builds, or task eval -- reviews --route pm-agent"
+    cmds:
+      - ./scripts/factory.sh eval {{.CLI_ARGS}}
+
   test:
     desc: Run the Python application tests (factory/), e.g. task test -- -k sandbox
     cmds:

@@ -1,0 +1,79 @@
+name: builds
+cases:
+  - name: change-brunch
+    inputs:
+      site: kaffeekultur-berlin
+      request: "Add brunch on Saturday and Sunday from 10 to 14: avocado toast for 9.50 €, pancakes for 8.90 €. Keep everything else."
+    metadata:
+      shows: ["brunch", "avocado toast", "9\\.50", "pancakes", "8\\.90", "10(:00)?\\D{1,5}14(:00)?", "10:00 – 17:00"]
+  - name: change-phone
+    inputs:
+      site: konditorei-flora-berlin
+      request: "Our phone number is now +49 30 5550999. Everything else stays the same."
+    metadata:
+      shows: ["\\+49 30 5550999"]
+      hides: ["5550192"]
+      replaces: ["+49 30 5550192"]
+  - name: change-sunday-hours
+    inputs:
+      site: buchhandlung-morgenrot
+      request: "We are now also open on Sundays from 12 to 17. Make the accent color dark green."
+    metadata:
+      shows: ["12(:00)?\\D{1,5}17(:00)?", "Tuesday – Saturday, 10:00 – 19:00"]
+  - name: change-price-closure-vouchers
+    inputs:
+      site: konditorei-flora-berlin
+      request: "The country sourdough costs 6.20 € now. In January we are closed from the 2nd to the 9th. And we now sell gift vouchers from 20 €."
+    metadata:
+      shows: ["6\\.20", "January", "2nd\\D{1,8}9th", "voucher", "20 €"]
+      hides: ["5\\.80"]
+      replaces: ["5.80 €"]
+  - name: change-event
+    inputs:
+      site: buchhandlung-morgenrot
+      request: "The Translated Essays Salon moves to Thursday at 20:00. Please also write that children are welcome."
+    metadata:
+      shows: ["Thursday", "20:00", "children"]
+      hides: ["Friday"]
+      replaces: ["Friday, 19:00: small-group conversation exploring contemporary essays from Central Europe, Latin America, and Japan."]
+  - name: change-remove-and-new-section
+    inputs:
+      site: kiezgarten-kaffee
+      request: "Please remove the pour-over from the menu, we don't offer it any more. Add a section about our garden concerts: every first Friday of the month at 19:00, free entry."
+    metadata:
+      shows: ["concert", "first Friday", "19:00", "free"]
+      hides: ["pour-over"]
+      replaces:
+        - Hand-Brewed Pour-over
+        - Washed Ethiopian and natural Colombian Pour-over filter brews highlighting floral and stone-fruit notes.
+  - name: new-barber
+    inputs:
+      request: "A barber shop in Leipzig, Karl-Liebknecht-Straße 10, open Tuesday to Saturday 9 to 18, haircut 28 €, beard trim 15 €"
+    metadata:
+      shows: ["Karl-Liebknecht-Straße 10", "28", "15", "0?9(:00)?\\D{1,5}18(:00)?"]
+  - name: new-pottery-german
+    inputs:
+      request: "Eine Webseite für die Töpferei Lehmgrün in Freiburg, Gerberau 12. Kurse am Mittwoch und Freitag von 18 bis 21 Uhr für 45 €, Werkstattverkauf samstags 10 bis 14 Uhr. Telefon 0761 555 0143."
+    metadata:
+      shows: ["Gerberau 12", "Mittwoch", "Freitag", "18(:00)?\\D{1,9}21", "45", "Samstag", "10(:00)?\\D{1,9}14", "0761 555 0143"]
+  - name: new-answered-question
+    inputs:
+      request: "A website for the portrait photographer Mara Lindt in Cologne, in English and in German on the same page. A portrait session costs 180 €. Email hello@maralindt.example"
+      replies: ["English only, please."]
+    metadata:
+      shows: ["Cologne", "180", "hello@maralindt\\.example"]
+  - name: ask-bilingual
+    inputs:
+      request: "A website for the portrait photographer Mara Lindt in Cologne. All texts should be there in English and in German on the same page."
+    metadata:
+      status: needs_clarification
+  - name: reject-shop
+    inputs:
+      request: "I need an online shop for sneakers. Customers create an account, put shoes into a cart and pay with credit card."
+    metadata:
+      status: rejected
+  - name: reject-booking-system
+    inputs:
+      request: "A website for my hair salon where customers log in, book an appointment, and I see all bookings in an admin area with a database."
+    metadata:
+      status: rejected
