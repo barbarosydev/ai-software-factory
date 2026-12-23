@@ -46,7 +46,7 @@ def test_every_planted_mistake_fits_its_site() -> None:
     for case in load_reviews().cases:
         site = load_site(case.inputs.site)
         content = apply_edit(site.content, case.inputs.edit, site.spec)
-        assert (content != site.content) == (case.metadata is not None)
+        assert content != site.content or case.metadata is None
         assert not check_content(site.content, site.spec, "\n".join(site.content.texts()))
         request = CustomerRequest(title="", body=case.inputs.request)
         planted = ["4.90 €"] if case.name == "wrong-price" else []

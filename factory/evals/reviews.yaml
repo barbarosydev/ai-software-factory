@@ -16,6 +16,16 @@ cases:
     inputs:
       site: kiezgarten-kaffee
       request: "A website for Kiezgarten Kaffee, a coffee roastery with a garden in Berlin-Kreuzberg. A sample menu without prices. Phone +49 170 1234567, info@kiezgartenkaffee.example. The texts are free, write them for us."
+  - name: right-removal
+    inputs: &removal
+      site: kaffeekultur-berlin
+      request: "The flat white costs 4.40 € now. We don't offer the cupping workshop any more, please remove it."
+      edit: {replace: [{section_id: menu, old: "4.10 €", new: "4.40 €"}, {section_id: events, old: "Saturday Coffee Cupping Workshop", new: ""}], add: []}
+  - name: missed-removal
+    inputs:
+      <<: *removal
+      edit: {replace: [{section_id: menu, old: "4.10 €", new: "4.40 €"}], add: []}
+    metadata: {pattern: "cupping|workshop"}
   - name: wrong-price
     inputs:
       <<: *coffee

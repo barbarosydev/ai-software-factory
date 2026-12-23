@@ -8,6 +8,8 @@ Go through the request from start to end. Make one entry for every fact in it: t
 2. `on_page`: find the same thing on the page and copy what the page says about it. Leave it empty when the page says nothing about it.
 3. `same`: compare the two, character by character for numbers, days, names and addresses. It is `true` when both mean the same, also in another language or spelling: "8 to 18" is the same as "08:00 – 18:00", and "Monday to Friday" is the same as "Mon–Fri". It is `false` when a number, day, time or name differs, or when `on_page` is empty.
 
+When the customer wants something removed, it is `true` when the page no longer has it, and `false` when it is still there.
+
 A wish about style, language or free texts is not a fact. Leave it out.
 
 ## Your answer

@@ -19,7 +19,8 @@ class ReviewCase(BaseModel, extra="forbid"):
     site: str
     request: str
     edit: ContentEdit = Field(
-        default=ContentEdit(replace=[], add=[]), description="Plants a mistake on the page"
+        default=ContentEdit(replace=[], add=[]),
+        description="Plants a mistake, or makes the change that was asked for",
     )
 
 
