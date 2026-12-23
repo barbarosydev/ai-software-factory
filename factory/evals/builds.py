@@ -80,7 +80,9 @@ def load_builds() -> Dataset[BuildCase, Outcome, Expected]:
     return dataset
 
 
-def build_task(client: Client, settings: Settings) -> Callable[[BuildCase], Awaitable[Outcome]]:
+def build_task(
+    client: Client, settings: Settings, task_queue: str
+) -> Callable[[BuildCase], Awaitable[Outcome]]:
     async def build(case: BuildCase) -> Outcome:
         request = CustomerRequest(
             title="Change the website" if case.site else "New website",
@@ -90,7 +92,7 @@ def build_task(client: Client, settings: Settings) -> Callable[[BuildCase], Awai
             existing_sites=site_names(),
             current_site=load_site(case.site) if case.site else None,
         )
-        result = await run_build(client, request, f"eval-{uuid4().hex[:8]}")
+        result = await run_build(client, request, f"eval-{uuid4().hex[:8]}", task_queue)
         if not result.checks:
             return Outcome(status=result.status)
         stored = settings.builds_dir / result.site_dir / "content.json"

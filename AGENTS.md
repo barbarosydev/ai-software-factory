@@ -5,8 +5,8 @@ An AI software factory: Pydantic AI agents turn GitHub issues into verified stat
 ## Architecture
 
 - `factory/` is the only application. It is Python: Pydantic AI for the agents, Temporal for the workflow. See the README for what is built so far.
-- `HandleIssue` turns one GitHub issue into a pull request, a question or a rejection. It runs `BuildSite`: PM agent, then up to three rounds of developer agent (editor agent for a change) and browser checks, then notes from the reviewer agent for the person who decides. Browser checks run as plain code, from a checkout of `ai-factory-websites`.
-- The k3d cluster `ai-software-factory` runs in Docker Desktop (`infra/k3d/config.yaml`). Terraform (`infra/terraform/environments/local`, which calls `infra/terraform/modules/platform`) installs PostgreSQL, LiteLLM, Temporal and Arize Phoenix in namespace `ai-platform`.
+- `HandleIssue` turns one GitHub issue into a pull request, a question or a rejection. It runs `BuildSite`: PM agent, then up to three rounds of developer agent (editor agent for a change) and browser checks, then notes from the reviewer agent for the person who decides. Browser checks run as plain code, from `ai-factory-websites`: a checkout on the Mac, a pinned commit in the image.
+- The k3d cluster `ai-software-factory` runs in Docker Desktop (`infra/k3d/config.yaml`). Terraform (`infra/terraform/environments/local`, which calls `infra/terraform/modules/platform`) installs PostgreSQL, LiteLLM, Temporal, Arize Phoenix and the factory itself in namespace `ai-platform`. `task apply` builds the image of the factory (`factory/Dockerfile`).
 - Ollama runs natively on the Mac for the GPU. LiteLLM reaches it only through the `ollama` Service. Routes: pm-agent (PM and editor) on gemma4:12b, dev-agent on gemma4:e4b, review-agent on gemma4:12b.
 - Decisions and their reasons: `docs/adr/`.
 
@@ -22,11 +22,10 @@ Use `task` for everything. Logic lives in `scripts/`, never in the Taskfile.
 | `task doctor:prereqs` | Check the Mac before anything else |
 | `task status` | Cluster, pods, memory use, loaded models and URLs |
 | `task access` | UIs, secret names, `-- --copy <target>`, `-- --open <ui>` |
-| `task logs -- <component>` | Logs of `litellm`, `temporal`, `phoenix`, `postgres`, `ollama` or `cnpg` |
-| `task plan` / `task apply` | Terraform plan or apply for the local environment |
+| `task logs -- <component>` | Logs of `litellm`, `temporal`, `phoenix`, `factory`, `postgres`, `ollama` or `cnpg` |
+| `task plan` / `task apply` | Terraform plan or apply for the local environment; apply also builds and loads the image of the factory |
 | `task kube -- <kubectl args>` | kubectl against the project cluster only |
 | `task build -- "<prompt>"` | Build one website with the local models, into `builds/` (`--slug <name>`) |
-| `task run` | Work on the issues of `ai-factory-websites` until stopped |
 | `task eval -- <builds\|reviews>` | Measure the agents on requests with known answers, with the real models (`--repeat <n>`, `--route <route>`) |
 | `task test` | Tests of the Python application |
 | `task lint` | All linters, type checks, Terraform module tests and policies |

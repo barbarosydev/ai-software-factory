@@ -22,6 +22,7 @@ The whole platform in one call: namespace, PostgreSQL, model backend, LiteLLM, T
 
 | Name | Source | Version |
 | ---- | ------ | ------- |
+| <a name="module_factory"></a> [factory](#module\_factory) | ../factory | n/a |
 | <a name="module_litellm"></a> [litellm](#module\_litellm) | ../litellm | n/a |
 | <a name="module_model_backend"></a> [model\_backend](#module\_model\_backend) | ../model-backend | n/a |
 | <a name="module_network_policies"></a> [network\_policies](#module\_network\_policies) | ../network-policies | n/a |
@@ -42,6 +43,8 @@ The whole platform in one call: namespace, PostgreSQL, model backend, LiteLLM, T
 | <a name="input_cnpg_cluster_chart_version"></a> [cnpg\_cluster\_chart\_version](#input\_cnpg\_cluster\_chart\_version) | Pinned CloudNativePG cluster Helm chart version. | `string` | `"0.9.0"` | no |
 | <a name="input_cnpg_operator_chart_version"></a> [cnpg\_operator\_chart\_version](#input\_cnpg\_operator\_chart\_version) | Pinned CloudNativePG operator Helm chart version. | `string` | `"0.29.1"` | no |
 | <a name="input_cnpg_operator_image_tag"></a> [cnpg\_operator\_image\_tag](#input\_cnpg\_operator\_image\_tag) | CloudNativePG operator image tag and multi-arch index digest (ghcr.io/cloudnative-pg/cloudnative-pg); the version is the operator chart's appVersion. | `string` | `"1.30.1@sha256:923c267ec29636db3bee20f993d0ec4973fa22998e1adad37da79e4d32b5bc07"` | no |
+| <a name="input_factory"></a> [factory](#input\_factory) | Image of the factory and the ids of its GitHub App. Null installs the platform without the factory. | <pre>object({<br/>    image                  = string<br/>    github_app_id          = string<br/>    github_installation_id = string<br/>  })</pre> | `null` | no |
+| <a name="input_factory_github_private_key"></a> [factory\_github\_private\_key](#input\_factory\_github\_private\_key) | Private key of the GitHub App in PEM format, needed with factory. Write-only: it never reaches the Terraform state. | `string` | `""` | no |
 | <a name="input_litellm_chart_version"></a> [litellm\_chart\_version](#input\_litellm\_chart\_version) | Pinned LiteLLM Helm chart and container image version. | `string` | `"1.109.1"` | no |
 | <a name="input_litellm_image_tag"></a> [litellm\_image\_tag](#input\_litellm\_image\_tag) | LiteLLM image tag and multi-arch index digest (ghcr.io/berriai/litellm); the version must equal litellm\_chart\_version. | `string` | `"1.109.1@sha256:11175975a3093e05e92faee2fe2fe3412a3ae2fcaa849eb0fe25d5f0d8bcb2e9"` | no |
 | <a name="input_litellm_store_prompts"></a> [litellm\_store\_prompts](#input\_litellm\_store\_prompts) | Whether LiteLLM stores request/response prompt payloads in spend logs for the Admin UI (false = metadata-only by default). | `bool` | `false` | no |

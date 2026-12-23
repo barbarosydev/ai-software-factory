@@ -4,7 +4,7 @@
 #
 # Usage:
 #   scripts/doctor.sh [--json] [--fast] [--only <suites>]      (task doctor)
-#   where <suites> is a comma-separated list of: prereqs,cluster,postgres,litellm,temporal,observability,state
+#   where <suites> is a comma-separated list of: prereqs,cluster,postgres,litellm,temporal,observability,factory,state
 #   --fast  skip live LLM completion probes in litellm smoke suite (verifies keys via /v1/models)
 # Exit code: 0 when no check failed, 1 otherwise. WARN never fails.
 set -euo pipefail
@@ -52,7 +52,7 @@ if [[ -n "$only_filter" ]]; then
   for token in "${tokens[@]}"; do
     case "$token" in
       prereqs | cluster | postgres | litellm | temporal | observability | state) ;;
-      *) die "unknown suite '$token' in --only (choose from: prereqs,cluster,postgres,litellm,temporal,observability,state)" ;;
+      *) die "unknown suite '$token' in --only (choose from: prereqs,cluster,postgres,litellm,temporal,observability,factory,state)" ;;
     esac
   done
 fi
@@ -130,7 +130,12 @@ if should_run observability; then
   run_suite "$REPO_ROOT/infra/smoke/observability.sh"
 fi
 
-# 7. Terraform state holds no secret values (prints counts and addresses, never values)
+# 7. The factory: its Deployment and its Temporal worker
+if should_run factory; then
+  run_suite "$REPO_ROOT/infra/smoke/factory.sh"
+fi
+
+# 8. Terraform state holds no secret values (prints counts and addresses, never values)
 if should_run state; then
   run_suite "$REPO_ROOT/scripts/state-check.sh"
 fi

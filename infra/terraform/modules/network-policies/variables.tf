@@ -10,7 +10,7 @@ variable "namespace" {
 }
 
 variable "cluster_pod_cidr" {
-  description = "Pod CIDR excluded from host Ollama egress."
+  description = "Pod CIDR excluded from egress to the Mac and the internet."
   type        = string
   default     = "10.42.0.0/16"
   nullable    = false
@@ -22,7 +22,7 @@ variable "cluster_pod_cidr" {
 }
 
 variable "service_cidr" {
-  description = "Service CIDR excluded from host Ollama egress."
+  description = "Service CIDR excluded from egress to the Mac and the internet."
   type        = string
   default     = "10.43.0.0/16"
   nullable    = false

@@ -259,6 +259,13 @@ resource "kubernetes_network_policy_v1" "litellm" {
       }
       from {
         pod_selector {
+          match_labels = {
+            "app.kubernetes.io/name" = "factory"
+          }
+        }
+      }
+      from {
+        pod_selector {
           match_expressions {
             key      = "batch.kubernetes.io/job-name"
             operator = "Exists"
@@ -446,6 +453,13 @@ resource "kubernetes_network_policy_v1" "phoenix" {
           }
         }
       }
+      from {
+        pod_selector {
+          match_labels = {
+            "app.kubernetes.io/name" = "factory"
+          }
+        }
+      }
     }
 
     egress {
@@ -458,6 +472,80 @@ resource "kubernetes_network_policy_v1" "phoenix" {
           match_labels = {
             "cnpg.io/cluster" = "ai-postgres-cluster"
           }
+        }
+      }
+    }
+  }
+}
+
+resource "kubernetes_network_policy_v1" "factory" {
+  metadata {
+    name      = "factory-least-privilege"
+    namespace = var.namespace
+    labels    = local.common_labels
+  }
+
+  spec {
+    pod_selector {
+      match_labels = {
+        "app.kubernetes.io/name" = "factory"
+      }
+    }
+
+    policy_types = ["Ingress", "Egress"]
+
+    egress {
+      ports {
+        port     = "4000"
+        protocol = "TCP"
+      }
+      to {
+        pod_selector {
+          match_labels = {
+            "app.kubernetes.io/name" = "litellm"
+          }
+        }
+      }
+    }
+
+    egress {
+      ports {
+        port     = "7233"
+        protocol = "TCP"
+      }
+      to {
+        pod_selector {
+          match_labels = {
+            "app.kubernetes.io/name" = "temporal"
+          }
+        }
+      }
+    }
+
+    egress {
+      ports {
+        port     = "6006"
+        protocol = "TCP"
+      }
+      to {
+        pod_selector {
+          match_labels = {
+            "app.kubernetes.io/name" = "phoenix"
+          }
+        }
+      }
+    }
+
+    # GitHub's API. Its addresses change, so every address outside the cluster is allowed.
+    egress {
+      ports {
+        port     = "443"
+        protocol = "TCP"
+      }
+      to {
+        ip_block {
+          cidr   = "0.0.0.0/0"
+          except = [var.cluster_pod_cidr, var.service_cidr]
         }
       }
     }

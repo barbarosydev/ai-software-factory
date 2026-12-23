@@ -19,11 +19,11 @@ One build is a chain of slow model requests on a laptop. In the first version ea
 - **Only Temporal retries.** Retries in the OpenAI client and LiteLLM are off for the agents. With three layers one bad request became 27 model calls.
 - **Prompts are files.** Each agent has `prompt.md` and a Jinja2 template `task.md.j2`, so no prompt is put together in Python.
 - **Routes, not keys.** An agent names its LiteLLM route. The worker turns the name into a model with the key from its environment, so Temporal stores only the name.
-- **The command brings its worker.** `task build` and `task run` run the worker in their own process.
+- **The command brings its worker.** `task build` runs a worker in its own process, with a task queue of its own. Issues are worked on [in the cluster](0008-factory-in-the-cluster.md).
 
 ## Consequences
 
-- If `task build` is stopped, its workflow stays open for up to an hour, and the next `task build` picks it up where it stopped. End it with `temporal workflow terminate` if it is not wanted.
+- If `task build` is stopped, its workflow stays open for up to an hour and then ends.
 - Output validators run inside the workflow, so they must stay free of I/O.
 - One activity runs at a time, because two loaded models or a model and a browser do not fit well in 36 GB. Two builds at once wait for each other.
 - Every site has the same structure and layout. A new kind of content needs a new field and its HTML in `section.html.j2`.

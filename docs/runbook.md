@@ -5,7 +5,7 @@
 | Check the Mac | `task doctor:prereqs` |
 | Build one website | `task build -- "<prompt>"` (`--slug <name>` names its folder) |
 | Measure the agents | `task eval -- builds` or `task eval -- reviews`, before and after a change to a prompt or a model. `--only <name>` picks cases, `--repeat <n>` runs each one more often, `--route dev-agent` tries another model for the reviews |
-| Work on GitHub issues | `task run`, until Ctrl+C. The label of an issue shows its state ([ADR 0007](adr/0007-github-loop.md)); add `factory:ready` to try again |
+| Work on GitHub issues | The factory does it while the cluster runs, once the [GitHub App](github-app.md) is set up. Follow it with `task logs -- factory -f`. The label of an issue shows its state ([ADR 0007](adr/0007-github-loop.md)); add `factory:ready` to try again |
 | Test the Python application | `task test` (`-- -k <name>` runs a subset) |
 | Lint and secret scan | `task ci` (`task lint` for linters, policies and module tests only) |
 | Start everything (and run doctor) | `task up` |
@@ -16,11 +16,13 @@
 | Stop only one part | `task stop:cluster` or `task stop:ollama` |
 | See what runs & memory use | `task status` |
 | UIs, secret names and API commands | `task access` (`-- --copy master` copies Admin UI password, `-- --open all` opens all Web UIs in macOS browser) |
-| Inspect or tail component logs | `task logs -- <litellm\|temporal\|phoenix\|postgres\|ollama\|cnpg> [-f] [--tail=N]` |
+| Inspect or tail component logs | `task logs -- <litellm\|temporal\|phoenix\|factory\|postgres\|ollama\|cnpg> [-f] [--tail=N]` |
 | Check the cluster | `task doctor -- --only cluster` (`./infra/smoke/cluster.sh --lifecycle` also tests down and up) |
 | Check PostgreSQL | `task doctor -- --only postgres` |
 | Check LiteLLM & models | `task doctor -- --only litellm` |
 | Check Temporal & sample workflow | `task doctor -- --only temporal` |
+| Check the factory | `task doctor -- --only factory` |
+| Run a changed version of the factory | `task apply` builds the image, imports it and replaces the pod |
 | Check Arize Phoenix & OTLP trace query | `task doctor -- --only observability` |
 | Look at the cluster | `task kube -- get pods -A` |
 | Start from scratch | `task clean` then `task up` |

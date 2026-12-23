@@ -62,3 +62,15 @@ test_mcp_latest_fails if {
 	}}}
 	contains(msg, "`latest`")
 }
+
+test_pinned_dockerfile_passes if {
+	count(deny) == 0 with input as [[
+		{"Cmd": "from", "Value": [concat("", ["python:3.13@sha256:", zeros]), "AS", "base"]},
+		{"Cmd": "run", "Value": ["true"]},
+	]]
+}
+
+test_dockerfile_tag_only_fails if {
+	some msg in deny with input as [[{"Cmd": "from", "Value": ["python:3.13"]}]]
+	contains(msg, "Dockerfile starts from python:3.13")
+}

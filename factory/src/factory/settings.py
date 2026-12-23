@@ -8,7 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Every field is one `FACTORY_` variable. `scripts/factory.sh` sets the keys from the cluster."""
+    """Every field is one `FACTORY_` variable. On the Mac `scripts/factory.sh` sets them."""
 
     model_config = SettingsConfigDict(env_prefix="FACTORY_", frozen=True)
 
@@ -33,7 +33,7 @@ class Settings(BaseSettings):
 
 
 class GitHubSettings(BaseSettings):
-    """The GitHub App and the repo it works on. Only `task run` needs them."""
+    """The GitHub App and the repo it works on. Only the worker in the cluster needs them."""
 
     model_config = SettingsConfigDict(env_prefix="FACTORY_GITHUB_", frozen=True)
 

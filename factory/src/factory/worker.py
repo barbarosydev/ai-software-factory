@@ -12,7 +12,8 @@ from factory.settings import Settings
 from factory.workflows.build_site import BuildSite
 from factory.workflows.handle_issue import HandleIssue
 
-TASK_QUEUE = "ai-software-factory"
+# The queue of the issues. A restarted worker finds its unfinished workflows here.
+ISSUES_QUEUE = "ai-software-factory"
 
 
 async def connect(settings: Settings) -> Client:
@@ -23,11 +24,11 @@ async def connect(settings: Settings) -> Client:
     )
 
 
-def create_worker(client: Client) -> Worker:
+def create_worker(client: Client, task_queue: str) -> Worker:
     """One activity at a time: two models or a model and a browser do not fit in the Mac's memory."""
     return Worker(
         client,
-        task_queue=TASK_QUEUE,
+        task_queue=task_queue,
         workflows=[BuildSite, HandleIssue],
         activities=[check_site, read_request, update_issue, open_pull_request],
         max_concurrent_activities=1,

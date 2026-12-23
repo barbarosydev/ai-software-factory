@@ -2,7 +2,7 @@
 # Inspect or follow logs for a local ai-software-factory platform component using the project kubeconfig only.
 #
 # Usage:
-#   scripts/logs.sh <litellm|temporal|phoenix|postgres|ollama|cnpg> [kubectl/tail args...]
+#   scripts/logs.sh <litellm|temporal|phoenix|factory|postgres|ollama|cnpg> [kubectl/tail args...]
 #   task logs -- litellm --tail=100 -f
 set -euo pipefail
 
@@ -10,7 +10,7 @@ set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
 
 target="${1:-}"
-[[ -n "$target" ]] || die "usage: task logs -- <litellm|temporal|phoenix|postgres|ollama|cnpg> [--tail=100] [-f]"
+[[ -n "$target" ]] || die "usage: task logs -- <litellm|temporal|phoenix|factory|postgres|ollama|cnpg> [--tail=100] [-f]"
 shift
 
 if [[ "$target" == "ollama" ]]; then
@@ -64,6 +64,9 @@ case "$target" in
   phoenix)
     kc logs -n ai-platform -l app.kubernetes.io/name=phoenix "${default_tail[@]}" "$@"
     ;;
+  factory)
+    kc logs -n ai-platform -l app.kubernetes.io/name=factory "${default_tail[@]}" "$@"
+    ;;
   temporal)
     kc logs -n ai-platform -l 'app.kubernetes.io/name=temporal,app.kubernetes.io/component!=database' \
       --prefix=true --max-log-requests=10 "${default_tail[@]}" "$@"
@@ -75,6 +78,6 @@ case "$target" in
     kc logs -n ai-platform -l app.kubernetes.io/name=cloudnative-pg "${default_tail[@]}" "$@"
     ;;
   *)
-    die "unknown service '$target' (choose: litellm, temporal, phoenix, postgres, ollama, cnpg)"
+    die "unknown service '$target' (choose: litellm, temporal, phoenix, factory, postgres, ollama, cnpg)"
     ;;
 esac

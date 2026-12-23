@@ -29,7 +29,7 @@ from factory.contracts import (
     WebsiteSpecification,
 )
 from factory.settings import Settings
-from factory.worker import TASK_QUEUE, create_worker
+from factory.worker import create_worker
 from factory.workflows.build_site import BuildSite
 
 REQUEST = CustomerRequest(title="Café in Neukölln", body="Call +49 (0)30 1234")
@@ -88,10 +88,10 @@ def run(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[Run]:
                 plugins=[PydanticAIPlugin()],
                 dev_server_existing_path=shutil.which("temporal"),
             ) as env,
-            create_worker(env.client),
+            create_worker(env.client, "test"),
         ):
             handle = await env.client.start_workflow(
-                BuildSite.run, request, id="build-test", task_queue=TASK_QUEUE
+                BuildSite.run, request, id="build-test", task_queue="test"
             )
             return await handle.result(), await handle.fetch_history()
 

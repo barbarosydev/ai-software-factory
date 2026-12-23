@@ -44,3 +44,22 @@ variable "litellm_store_prompts" {
   default     = false
   nullable    = false
 }
+
+variable "factory" {
+  description = "Image of the factory and the ids of its GitHub App. Set by scripts/terraform.sh. Null installs the platform without the factory."
+  type = object({
+    image                  = string
+    github_app_id          = string
+    github_installation_id = string
+  })
+  default = null
+}
+
+variable "factory_github_private_key" {
+  description = "Private key of the GitHub App in PEM format, needed with factory. Write-only: it never reaches the Terraform state."
+  type        = string
+  default     = ""
+  ephemeral   = true
+  sensitive   = true
+  nullable    = false
+}

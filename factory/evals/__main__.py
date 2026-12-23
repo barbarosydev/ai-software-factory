@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import logging
 from typing import Any
+from uuid import uuid4
 
 from pydantic_evals.reporting import EvaluationReport
 
@@ -17,8 +18,9 @@ async def run_builds(only: str, repeat: int) -> EvaluationReport[Any, Any, Any]:
     settings = get_settings()
     dataset = load_builds()
     dataset.cases = [case for case in dataset.cases if only in str(case.name)]
-    async with running_worker(settings) as client:
-        task = build_task(client, settings)
+    queue = f"eval-{uuid4().hex[:8]}"
+    async with running_worker(settings, queue) as client:
+        task = build_task(client, settings, queue)
         return await dataset.evaluate(
             task, name="builds", max_concurrency=1, progress=False, repeat=repeat
         )
