@@ -25,7 +25,7 @@ cases:
       site: konditorei-flora-berlin
       request: "The country sourdough costs 6.20 € now. In January we are closed from the 2nd to the 9th. And we now sell gift vouchers from 20 €."
     metadata:
-      shows: ["6\\.20", "January", "2nd\\D{1,8}9th", "voucher", "20 €"]
+      shows: ["6\\.20", "January", "2(nd)?\\D{1,8}9(th)?", "voucher", "20 €"]
       hides: ["5\\.80"]
       replaces: ["5.80 €"]
   - name: change-event

@@ -36,6 +36,15 @@ def test_empty_text_removes_a_card_or_a_field(
     assert replaced_texts(content, new) == ["Cake", "Lemon cake", "4.50 €", "+49 (0)30 1234"]
 
 
+def test_card_goes_away_in_one_piece_or_text_by_text(
+    spec: WebsiteSpecification, content: SiteContent
+) -> None:
+    whole = apply_edit(content, edit(("menu", "Cake", "")), spec)
+    texts = [("menu", text, "") for text in ("Cake", "Lemon cake", "4.50 €")]
+    assert apply_edit(content, edit(*texts), spec) == whole
+    assert apply_edit(content, edit(*reversed(texts)), spec) == whole
+
+
 def test_sections_follow_the_specification(
     spec: WebsiteSpecification, content: SiteContent
 ) -> None:
